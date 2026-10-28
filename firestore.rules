@@ -1,0 +1,64 @@
+rules_version = '2';
+
+// Nagore & Markel: modelo "el navegador solo lee".
+// Toda escritura pasa por las rutas /api del servidor (firebase-admin), que
+// verifican el token, validan los datos y aplican límites y transacciones.
+// El Admin SDK ignora estas reglas; los clientes no pueden escribir nada.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Ajustes públicos del concurso (límites, abierto/cerrado).
+    match /config/app {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Perfil y contadores: cada invitado solo ve el suyo.
+    match /guests/{uid} {
+      allow read: if isSelf(uid);
+      allow write: if false;
+    }
+
+    // Fotos: solo las visibles. Las ocultas por moderación no se pueden leer.
+    match /photos/{photoId} {
+      allow read: if signedIn() && resource.data.status == 'visible';
+      allow write: if false;
+    }
+
+    // Anécdotas: publicadas para todos; las propias (p. ej. pendientes) para su autor.
+    match /anecdotes/{anecdoteId} {
+      allow read: if signedIn()
+        && (resource.data.status == 'published' || resource.data.authorId == request.auth.uid);
+      allow write: if false;
+    }
+
+    // Votos: cada invitado solo ve los suyos (el voto es secreto).
+    match /anecdoteVotes/{voteId} {
+      allow read: if signedIn() && resource.data.voterId == request.auth.uid;
+      allow write: if false;
+    }
+
+    // Preguntas con respuesta correcta: nunca llegan al navegador directamente.
+    match /quizQuestions/{questionId} {
+      allow read, write: if false;
+    }
+
+    // Resultado propio del quiz (solo respuestas elegidas y puntuación).
+    match /quizResults/{uid} {
+      allow read: if isSelf(uid);
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

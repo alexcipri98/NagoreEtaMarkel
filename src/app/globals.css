@@ -1,26 +1,124 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --color-cream: #fbf7f0;
+  --color-ivory: #f5efe4;
+  --color-paper: #fffdf8;
+  --color-sand: #e8dcc8;
+  --color-ink: #2e2a24;
+  --color-muted: #6b6358;
+  --color-sage: #8a9a7b;
+  --color-sage-dark: #5e6f52;
+  --color-sage-light: #dde3d3;
+  --color-terracotta: #c27c5b;
+  --color-clay: #a86446;
+  --color-blush: #ebcfc0;
+  --color-gold: #b8955a;
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --shadow-card: 0 1px 2px rgb(46 42 36 / 0.05), 0 8px 24px -12px rgb(46 42 36 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(46 42 36 / 0.06), 0 18px 40px -16px rgb(46 42 36 / 0.28);
+  --animate-fade-up: fade-up 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-in: fade-in 0.4s ease-out both;
+  --animate-pop: pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  --animate-sway: sway 6s ease-in-out infinite;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(1.25);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  @keyframes sway {
+    0%,
+    100% {
+      transform: rotate(-3deg);
+    }
+    50% {
+      transform: rotate(3deg);
+    }
   }
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-cream);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgb(221 227 211 / 0.55), transparent 40%),
+    radial-gradient(circle at 90% 30%, rgb(235 207 192 / 0.35), transparent 45%);
+  background-attachment: fixed;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-sage-light);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-sage-dark);
+  outline-offset: 2px;
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-medium transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-sage-dark text-paper shadow-card hover:bg-ink;
+}
+@utility btn-accent {
+  @apply btn bg-terracotta text-paper shadow-card hover:bg-clay;
+}
+@utility btn-ghost {
+  @apply btn border border-sand bg-paper/70 text-ink hover:border-sage hover:bg-paper;
+}
+@utility card {
+  @apply rounded-3xl border border-sand/70 bg-paper/90 shadow-card;
+}
+@utility field {
+  @apply w-full rounded-2xl border border-sand bg-paper px-4 py-3 text-base text-ink placeholder:text-muted/60 transition focus:border-sage focus:ring-4 focus:ring-sage-light focus:outline-none;
+}
+@utility eyebrow {
+  @apply text-xs font-semibold tracking-[0.2em] text-sage-dark uppercase;
+}
+@utility tape {
+  @apply pointer-events-none absolute -top-3 left-1/2 h-6 w-20 -translate-x-1/2 rotate-[-4deg] rounded-sm bg-blush/70 shadow-sm;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

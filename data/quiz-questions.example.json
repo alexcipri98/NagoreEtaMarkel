@@ -1,0 +1,20 @@
+[
+  {
+    "text": "[SUSTITUIR] Escribe aquí la primera pregunta sobre Nagore y Markel",
+    "options": ["Respuesta A", "Respuesta B", "Respuesta C", "Respuesta D"],
+    "correctIndex": 0,
+    "explanation": "Explicación opcional que se muestra al terminar.",
+    "category": "Cómo se conocieron",
+    "order": 1,
+    "active": false
+  },
+  {
+    "text": "[SUSTITUIR] Segunda pregunta",
+    "options": ["Opción 1", "Opción 2", "Opción 3", "Opción 4"],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "Viajes",
+    "order": 2,
+    "active": false
+  }
+]

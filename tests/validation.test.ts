@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  DEFAULT_SETTINGS,
+  LIMITS,
+  displayName,
+  sanitizeSettings,
+  validateAnecdote,
+  validateCaption,
+  validateGuest,
+  validateImageFile,
+  validateQuestion,
+} from "../src/lib/validation.ts";
+
+test("valida nombre y apellidos", () => {
+  assert.deepEqual(validateGuest("Laura", "García Martín"), { firstName: null, lastName: null });
+  assert.deepEqual(validateGuest("  Íñigo ", "D'Arcy-López"), { firstName: null, lastName: null });
+  assert.match(validateGuest("", "García").firstName ?? "", /Falta/);
+  assert.match(validateGuest("L", "García").firstName ?? "", /corto/);
+  assert.match(validateGuest("Laura", "<script>").lastName ?? "", /letras/);
+  assert.match(validateGuest("a".repeat(41), "García").firstName ?? "", /40/);
+  assert.equal(displayName("  Laura ", " García   Martín "), "Laura García Martín");
+});
+
+test("valida anécdotas", () => {
+  assert.match(validateAnecdote("   ") ?? "", /vacía/);
+  assert.match(validateAnecdote("corta") ?? "", /mínimo/);
+  assert.equal(validateAnecdote("Una anécdota suficientemente larga"), null);
+  assert.match(validateAnecdote("x".repeat(LIMITS.anecdoteMaxLength + 1)) ?? "", /Máximo/);
+});
+
+test("valida comentarios de fotos", () => {
+  assert.equal(validateCaption(""), null);
+  assert.ok(validateCaption("x".repeat(LIMITS.captionMaxLength + 1)));
+});
+
+test("valida archivos de imagen y rechaza vídeos", () => {
+  assert.equal(validateImageFile({ type: "image/jpeg", name: "a.jpg", size: 1000 }), null);
+  assert.equal(validateImageFile({ type: "", name: "IMG_1.HEIC", size: 1000 }), null);
+  assert.match(validateImageFile({ type: "video/mp4", name: "a.mp4", size: 1000 }) ?? "", /vídeos/);
+  assert.match(validateImageFile({ type: "image/gif", name: "a.gif", size: 1000 }) ?? "", /Formato/);
+  assert.match(validateImageFile({ type: "image/png", name: "a.png", size: LIMITS.maxOriginalBytes + 1 }) ?? "", /MB/);
+  assert.match(validateImageFile({ type: "image/png", name: "a.png", size: 0 }) ?? "", /vacío/);
+});
+
+test("valida preguntas del quiz", () => {
+  const ok = validateQuestion({ text: "¿Pregunta de prueba?", options: ["a", "b", "c", "d"], correctIndex: 2 });
+  assert.equal(ok.error, undefined);
+  assert.equal(ok.value?.active, true);
+  assert.equal(ok.value?.category, "General");
+  assert.ok(validateQuestion({ text: "¿Pregunta?", options: ["a", "b", "c"], correctIndex: 0 }).error);
+  assert.ok(validateQuestion({ text: "¿Pregunta?", options: ["a", "a", "c", "d"], correctIndex: 0 }).error);
+  assert.ok(validateQuestion({ text: "¿Pregunta?", options: ["a", "b", "c", "d"], correctIndex: 4 }).error);
+  assert.ok(validateQuestion(null).error);
+});
+
+test("sanea los ajustes y respeta los rangos", () => {
+  const s = sanitizeSettings({ maxVotesPerGuest: 0, maxPhotosPerGuest: 30, uploadsOpen: "sí", anecdoteModeration: "pre", extra: 1 });
+  assert.equal(s.maxVotesPerGuest, DEFAULT_SETTINGS.maxVotesPerGuest);
+  assert.equal(s.maxPhotosPerGuest, 30);
+  assert.equal(s.uploadsOpen, DEFAULT_SETTINGS.uploadsOpen);
+  assert.equal(s.anecdoteModeration, "pre");
+  assert.ok(!("extra" in s));
+  assert.equal(DEFAULT_SETTINGS.maxVotesPerGuest, 3);
+  assert.equal(DEFAULT_SETTINGS.maxPhotosPerGuest, 20);
+});
