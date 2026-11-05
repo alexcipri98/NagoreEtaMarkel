@@ -38,8 +38,15 @@ export interface PhotoUpload {
 export interface QuizData {
   open: boolean;
   leaderboard: boolean;
+  questionCount: number;
   questions: PublicQuizQuestion[];
+  elapsedMs: number | null;
   result: QuizResult | null;
+}
+
+export interface QuizStart {
+  questions: PublicQuizQuestion[];
+  elapsedMs: number;
 }
 
 export interface Capabilities {
@@ -60,6 +67,7 @@ export interface DataRepository {
   createDedication(text: string): Promise<Dedication>;
   deleteDedication(id: string): Promise<void>;
   getQuiz(): Promise<QuizData>;
+  startQuiz(): Promise<QuizStart>;
   submitQuiz(answers: QuizAnswers): Promise<QuizResult>;
   getQuizLeaderboard(): Promise<QuizLeaderboardEntry[]>;
 }

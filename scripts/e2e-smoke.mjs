@@ -207,8 +207,10 @@ await step("Las rutas antiguas llevan a Dedicatorias", async () => {
 await step("Quiz completo", async () => {
   await go("/quiz");
   await waitText("Empezar el quiz");
+  await waitText("El tiempo cuenta");
   await shot("05-quiz-intro");
   await clickText("Empezar el quiz");
+  await waitText("respondidas · 0:0");
   for (let i = 0; i < 4; i++) {
     await waitText(`Pregunta ${i + 1} de 4`);
     await evaluate(`document.querySelectorAll("[role=radio]")[0].click()`);
@@ -220,6 +222,7 @@ await step("Quiz completo", async () => {
   await waitText("¿Entregamos el examen?");
   await clickText("Entregar", "dialog button");
   await waitText("Tu resultado");
+  await waitText("respuestas correctas en 0:");
   await sleep(1200);
   await shot("07-quiz-resultado");
   await go("/quiz");

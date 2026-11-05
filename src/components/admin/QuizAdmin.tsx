@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { friendlyError } from "@/lib/data";
 import { api } from "@/lib/data/firebase-repository";
 import { IMPORT_EXAMPLE, parseQuestionsText } from "@/lib/quiz-import";
-import type { QuizQuestion } from "@/lib/types";
+import type { AppSettings, QuizLeaderboardEntry, QuizQuestion } from "@/lib/types";
 import { validateQuestion, type QuestionInput } from "@/lib/validation";
 import { useApp } from "../providers/AppProvider";
-import { ConfirmDialog, EmptyState, Modal, Spinner } from "../ui/Feedback";
-import { CheckIcon, ChevronIcon, PlusIcon, TrashIcon } from "../ui/Icons";
+import { LeaderboardList } from "../quiz/QuizView";
+import { ConfirmDialog, EmptyState, ErrorNotice, Modal, Skeleton, Spinner } from "../ui/Feedback";
+import { CheckIcon, ChevronIcon, PlusIcon, RetryIcon, TrashIcon, TrophyIcon } from "../ui/Icons";
 
 const LETTERS = ["A", "B", "C", "D"];
 
@@ -220,7 +221,114 @@ function ImportDialog({ open, onClose, firstOrder, onImported }: { open: boolean
   );
 }
 
-export function QuizAdmin({ questions, resultsCount, onChange }: { questions: QuizQuestion[]; resultsCount: number; onChange: () => void }) {
+function GameControl({ settings, activeCount, onChange }: { settings: AppSettings; activeCount: number; onChange: () => void }) {
+  const { toast } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [entries, setEntries] = useState<QuizLeaderboardEntry[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadRanking = useCallback(() => {
+    api<{ entries: QuizLeaderboardEntry[] }>("/api/admin/quiz/results").then(
+      (r) => {
+        setEntries(r.entries);
+        setError(null);
+      },
+      (e) => setError(friendlyError(e)),
+    );
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(loadRanking);
+    if (!settings.quizOpen) return;
+    const id = setInterval(loadRanking, 15_000);
+    return () => clearInterval(id);
+  }, [loadRanking, settings.quizOpen]);
+
+  async function update(patch: Partial<AppSettings>, done: string) {
+    setBusy(true);
+    try {
+      await api("/api/admin/settings", { method: "PUT", body: patch });
+      toast(done);
+      onChange();
+    } catch (e) {
+      toast(friendlyError(e), "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const status = settings.quizOpen ? "Abierto: los invitados pueden jugar" : settings.quizShowLeaderboard ? "Cerrado y clasificación publicada" : "Cerrado";
+
+  return (
+    <section className="card flex flex-col gap-4 p-5 sm:p-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="eyebrow">Control del juego</p>
+          <p className="mt-1 flex items-center gap-2 font-serif text-2xl">
+            <span className={`h-3 w-3 rounded-full ${settings.quizOpen ? "bg-sage-dark animate-pulse" : "bg-sand"}`} />
+            {status}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {settings.quizOpen ? (
+            <button className="btn-primary" disabled={busy} onClick={() => update({ quizOpen: false }, "Quiz cerrado. Ya no se aceptan respuestas.")}>
+              Cerrar el quiz
+            </button>
+          ) : (
+            <button
+              className="btn-accent"
+              disabled={busy || !activeCount}
+              onClick={() => update({ quizOpen: true, quizShowLeaderboard: false }, "¡Quiz abierto! Ya pueden jugar.")}
+            >
+              Abrir el quiz
+            </button>
+          )}
+          <button
+            className="btn-ghost"
+            disabled={busy || (!settings.quizSaveResults && !settings.quizShowLeaderboard)}
+            onClick={() =>
+              update(
+                { quizShowLeaderboard: !settings.quizShowLeaderboard },
+                settings.quizShowLeaderboard ? "Clasificación oculta para los invitados." : "¡Clasificación publicada!",
+              )
+            }
+          >
+            <TrophyIcon className="h-5 w-5" /> {settings.quizShowLeaderboard ? "Ocultar clasificación" : "Publicar clasificación"}
+          </button>
+        </div>
+      </div>
+      <p className="text-sm text-muted">
+        {!activeCount
+          ? "Añade al menos una pregunta visible para poder abrir el quiz."
+          : !settings.quizSaveResults
+            ? "Activa «Guardar resultados del quiz» en Configuración para que haya clasificación."
+            : "Abre el quiz cuando quieras que jueguen; al terminar, ciérralo y publica la clasificación. Gana quien más acierta y, si empatan, quien tardó menos."}
+      </p>
+
+      <div className="border-t border-sand/60 pt-4">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h3 className="font-serif text-xl">Clasificación {settings.quizShowLeaderboard ? "(publicada)" : "(solo la ves tú)"}</h3>
+          <button className="btn-ghost min-h-10 px-3 text-sm" onClick={loadRanking}>
+            <RetryIcon className="h-4 w-4" /> Actualizar
+          </button>
+        </div>
+        {error ? <ErrorNotice message={error} onRetry={loadRanking} /> : entries ? <LeaderboardList entries={entries} /> : <Skeleton className="h-24" />}
+      </div>
+    </section>
+  );
+}
+
+export function QuizAdmin({
+  questions,
+  resultsCount,
+  settings,
+  onChange,
+}: {
+  questions: QuizQuestion[];
+  resultsCount: number;
+  settings: AppSettings;
+  onChange: () => void;
+}) {
   const { toast } = useApp();
   const [editor, setEditor] = useState<{ id: string | null; initial: QuestionInput; key: number } | null>(null);
   const editorKey = useRef(0);
@@ -287,6 +395,7 @@ export function QuizAdmin({ questions, resultsCount, onChange }: { questions: Qu
 
   return (
     <div className="flex flex-col gap-4">
+      <GameControl key={resultsCount} settings={settings} activeCount={activeCount} onChange={onChange} />
       <div className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-serif text-2xl">

@@ -9,6 +9,7 @@ export const COL = {
   photos: "photos",
   dedications: "dedications",
   questions: "quizQuestions",
+  starts: "quizStarts",
   results: "quizResults",
   config: "config",
 } as const;

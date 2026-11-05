@@ -79,6 +79,7 @@ export interface QuizResult {
   percentage: number;
   createdAt: number;
   saved: boolean;
+  durationMs?: number | null;
   details?: QuizAnswerDetail[];
 }
 
@@ -86,8 +87,10 @@ export interface QuizLeaderboardEntry {
   displayName: string;
   score: number;
   total: number;
+  durationMs: number | null;
   position: number;
   tied: boolean;
+  me: boolean;
 }
 
 export interface AppSettings {

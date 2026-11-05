@@ -281,7 +281,7 @@ function Dashboard() {
           <EmptyState title="Sin fotos" text="El álbum todavía está vacío." />
         ))}
 
-      {tab === "quiz" && <QuizAdmin questions={data.questions} resultsCount={data.stats.quizResults} onChange={load} />}
+      {tab === "quiz" && <QuizAdmin questions={data.questions} resultsCount={data.stats.quizResults} settings={data.settings} onChange={load} />}
 
       <ConfirmDialog
         open={!!confirm}

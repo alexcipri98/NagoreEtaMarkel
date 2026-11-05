@@ -11,6 +11,7 @@ interface DemoState {
   name: string;
   dedications: Dedication[];
   quiz: QuizResult | null;
+  quizStartedAt?: number | null;
 }
 
 function load(): DemoState {
@@ -151,20 +152,33 @@ export const demoRepository: DataRepository = {
 
   async getQuiz() {
     await delay(250);
+    const s = getState();
+    const playing = !s.quiz && typeof s.quizStartedAt === "number";
     return {
       open: true,
       leaderboard: false,
-      questions: sampleQuestions.map(({ id, text, options, category, order, demo }) => ({ id, text, options, category, order, demo })),
-      result: getState().quiz,
+      questionCount: sampleQuestions.length,
+      questions: playing || s.quiz ? demoQuestions() : [],
+      elapsedMs: playing ? Date.now() - s.quizStartedAt! : null,
+      result: s.quiz,
     };
+  },
+
+  async startQuiz() {
+    await delay(200);
+    const s = getState();
+    s.quizStartedAt ??= Date.now();
+    save();
+    return { questions: demoQuestions(), elapsedMs: Date.now() - s.quizStartedAt };
   },
 
   async submitQuiz(answers) {
     await delay(400);
     const s = getState();
     if (s.quiz) return s.quiz;
+    if (typeof s.quizStartedAt !== "number") throw new ApiError("Pulsa «Empezar el quiz» antes de entregar tus respuestas.");
     const graded = gradeQuiz(sampleQuestions, answers);
-    s.quiz = { ...graded, createdAt: Date.now(), saved: false };
+    s.quiz = { ...graded, createdAt: Date.now(), saved: false, durationMs: Date.now() - s.quizStartedAt };
     save();
     return s.quiz;
   },
@@ -174,7 +188,13 @@ export const demoRepository: DataRepository = {
   },
 };
 
+function demoQuestions() {
+  return sampleQuestions.map(({ id, text, options, category, order, demo }) => ({ id, text, options, category, order, demo }));
+}
+
 export function resetDemoQuiz() {
-  getState().quiz = null;
+  const s = getState();
+  s.quiz = null;
+  s.quizStartedAt = null;
   save();
 }

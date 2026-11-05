@@ -15,7 +15,7 @@ import { withBasePath } from "../base-path";
 import { ensureUser, getFirebase } from "../firebase/client";
 import type { AppSettings, Dedication, Photo, QuizLeaderboardEntry, QuizResult } from "../types";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "../validation";
-import { ApiError, type Capabilities, type DataRepository, type PhotoPage, type QuizData } from "./repository";
+import { ApiError, type Capabilities, type DataRepository, type PhotoPage, type QuizData, type QuizStart } from "./repository";
 import { shared } from "./shared";
 
 function millis(value: unknown) {
@@ -241,6 +241,10 @@ export const firebaseRepository: DataRepository = {
 
   getQuiz() {
     return api<QuizData>("/api/quiz");
+  },
+
+  startQuiz() {
+    return api<QuizStart>("/api/quiz/start", { method: "POST" });
   },
 
   submitQuiz(answers) {

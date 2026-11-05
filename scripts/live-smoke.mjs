@@ -22,6 +22,9 @@ initializeApp({
 const db = getFirestore();
 const results = [];
 const created = { users: [], dedications: [], photos: [] };
+let originalSettings = null;
+let settingsChanged = false;
+const sleep = (ms) => new Promise((res) => setTimeout(res, ms));
 
 function check(name, ok, detail = "") {
   results.push(`${ok ? "✔" : "✖"} ${name}${detail ? ` — ${detail}` : ""}`);
@@ -101,23 +104,57 @@ try {
   r = await call(A, "DELETE", "/api/admin/quiz/results");
   check("Invitado no puede reiniciar resultados", r.status === 403);
 
+  r = await call(A, "GET", "/api/admin/quiz/results");
+  check("Invitado no puede ver la clasificación de administración", r.status === 403);
+  const settingsDoc = db.collection("config").doc("app");
+  originalSettings = (await settingsDoc.get()).data() ?? null;
+  if (!originalSettings?.quizOpen) {
+    r = await call(A, "POST", "/api/quiz/start");
+    check("Con el quiz cerrado no se puede empezar", r.status === 403, r.data.error);
+  }
+
   const hadQuestions = !(await db.collection("quizQuestions").limit(1).get()).empty;
-  if (!hadQuestions) {
+  if (process.env.QUIZ_LIVE_TEST === "1" && !hadQuestions) {
     const q1 = db.collection("quizQuestions").doc();
     const q2 = db.collection("quizQuestions").doc();
     created.questions = [q1.id, q2.id];
     await q1.set({ text: "[PRUEBA] Primera", options: ["a", "b", "c", "d"], correctIndex: 2, explanation: "Porque sí", category: "Prueba", order: 1, active: true });
     await q2.set({ text: "[PRUEBA] Segunda", options: ["e", "f", "g", "h"], correctIndex: 0, explanation: "", category: "Prueba", order: 2, active: true });
-    await new Promise((res) => setTimeout(res, 31_000));
+    await settingsDoc.set({ quizOpen: true, quizSaveResults: true, quizShowLeaderboard: true }, { merge: true });
+    settingsChanged = true;
+    await sleep(31_000);
+
     r = await call(A, "GET", "/api/quiz");
+    check("Antes de empezar no se envían las preguntas", r.status === 200 && r.data.questionCount === 2 && r.data.questions.length === 0 && r.data.elapsedMs === null);
+    r = await call(A, "POST", "/api/quiz/submit", { answers: { [q1.id]: 2 } });
+    check("No se puede entregar sin haber empezado", r.status === 409, r.data.error);
+    r = await call(A, "POST", "/api/quiz/start");
     check(
-      "Las preguntas añadidas llegan al quiz sin la respuesta",
+      "Empezar entrega las preguntas sin la respuesta",
       r.status === 200 && r.data.questions.length === 2 && r.data.questions.every((q) => !("correctIndex" in q)) && r.data.questions[0].text === "[PRUEBA] Primera",
     );
+    const firstElapsed = r.data.elapsedMs;
+    await sleep(1_200);
+    r = await call(A, "POST", "/api/quiz/start");
+    check("Empezar otra vez no reinicia el cronómetro", r.status === 200 && r.data.elapsedMs >= firstElapsed + 1_000, `${firstElapsed} → ${r.data.elapsedMs} ms`);
+    await call(B, "POST", "/api/quiz/start");
+
     r = await call(A, "POST", "/api/quiz/submit", { answers: { [q1.id]: 2, [q2.id]: 3 } });
-    check("El servidor corrige el quiz", r.status === 200 && r.data.score === 1 && r.data.total === 2 && r.data.percentage === 50, `${r.data.score}/${r.data.total}`);
+    const aTime = r.data.durationMs;
+    check("El servidor corrige el quiz y mide el tiempo", r.status === 200 && r.data.score === 1 && r.data.total === 2 && aTime >= 1_000, `${r.data.score}/${r.data.total} en ${aTime} ms`);
+    await sleep(1_500);
+    r = await call(B, "POST", "/api/quiz/submit", { answers: { [q1.id]: 2, [q2.id]: 1 } });
+    check("B acierta lo mismo pero tarda más", r.status === 200 && r.data.score === 1 && r.data.durationMs > aTime, `${r.data.durationMs} ms`);
     r = await call(A, "POST", "/api/quiz/submit", { answers: { [q1.id]: 2, [q2.id]: 0 } });
-    check("Un único intento por invitado", r.data.alreadySubmitted === true && r.data.score === 1);
+    check("Un único intento por invitado", r.data.alreadySubmitted === true && r.data.score === 1 && r.data.durationMs === aTime);
+
+    r = await call(B, "GET", "/api/quiz/leaderboard");
+    const mine = (r.data.entries ?? []).filter((e) => e.displayName.startsWith("Prueba Automática"));
+    check(
+      "Desempate por tiempo: A primero, B segundo",
+      r.status === 200 && mine.length === 2 && mine[0].displayName.endsWith("Uno") && mine[0].position === 1 && mine[1].position === 2 && !mine[0].tied && mine[1].me && !mine[0].me,
+      mine.map((e) => `${e.position}º ${e.displayName} ${e.score}/${e.total} ${e.durationMs}ms`).join(" · "),
+    );
   }
 
   r = await call(A, "GET", "/api/admin/me");
@@ -179,6 +216,12 @@ try {
   for (const id of created.photos) await db.collection("photos").doc(id).delete();
   for (const id of created.questions ?? []) await db.collection("quizQuestions").doc(id).delete();
   for (const uid of created.users) await db.collection("quizResults").doc(uid).delete();
+  for (const uid of created.users) await db.collection("quizStarts").doc(uid).delete();
+  if (settingsChanged) {
+    const settingsDoc = db.collection("config").doc("app");
+    if (originalSettings) await settingsDoc.set(originalSettings);
+    else await settingsDoc.delete();
+  }
   for (const uid of created.users) await db.collection("guests").doc(uid).delete();
   const stats = db.collection("config").doc("stats");
   if (((await stats.get()).get("photoCount") ?? 0) <= 0) await stats.delete();

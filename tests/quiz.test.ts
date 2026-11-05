@@ -1,27 +1,51 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { signParams } from "../src/lib/cloudinary-signature.ts";
-import { gradeQuiz, quizVerdict, sanitizeAnswers } from "../src/lib/quiz.ts";
+import { compareQuizResults, formatDuration, gradeQuiz, quizVerdict, sanitizeAnswers } from "../src/lib/quiz.ts";
 import { rankBy } from "../src/lib/ranking.ts";
 
-test("clasificación del quiz con empates estilo competición (1, 1, 3)", () => {
+test("clasificación del quiz: aciertos y, a igualdad, el más rápido", () => {
   const items = [
-    { id: "a", votes: 2, at: 3 },
-    { id: "b", votes: 5, at: 2 },
-    { id: "c", votes: 5, at: 1 },
-    { id: "d", votes: 1, at: 4 },
+    { id: "lento", score: 8, durationMs: 95_000 },
+    { id: "rapido", score: 8, durationMs: 61_000 },
+    { id: "mejor", score: 9, durationMs: 120_000 },
+    { id: "sinTiempo", score: 8, durationMs: null },
+    { id: "pocos", score: 3, durationMs: 10_000 },
   ];
-  const ranked = rankBy(items, (i) => i.votes, (x, y) => x.at - y.at);
+  const ranked = rankBy(items, compareQuizResults);
   assert.deepEqual(
     ranked.map((r) => [r.item.id, r.position, r.tied]),
     [
-      ["c", 1, true],
-      ["b", 1, true],
-      ["a", 3, false],
-      ["d", 4, false],
+      ["mejor", 1, false],
+      ["rapido", 2, false],
+      ["lento", 3, false],
+      ["sinTiempo", 4, false],
+      ["pocos", 5, false],
     ],
   );
-  assert.deepEqual(rankBy([], (x: number) => x), []);
+});
+
+test("empate solo con mismos aciertos y mismo tiempo (1, 1, 3)", () => {
+  const items = [
+    { id: "a", score: 5, durationMs: 30_000 },
+    { id: "b", score: 5, durationMs: 30_000 },
+    { id: "c", score: 4, durationMs: 1_000 },
+  ];
+  assert.deepEqual(
+    rankBy(items, compareQuizResults).map((r) => [r.item.id, r.position, r.tied]),
+    [
+      ["a", 1, true],
+      ["b", 1, true],
+      ["c", 3, false],
+    ],
+  );
+  assert.deepEqual(rankBy([], compareQuizResults), []);
+});
+
+test("formatea el tiempo del quiz", () => {
+  assert.equal(formatDuration(0), "0:00,0");
+  assert.equal(formatDuration(83_456), "1:23,4");
+  assert.equal(formatDuration(605_000), "10:05,0");
 });
 
 test("corrige el quiz y cuenta las no respondidas como fallo", () => {

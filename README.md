@@ -34,7 +34,7 @@ npm run dev            # http://localhost:3000  (modo demostración si no hay .e
 | Inicio | Título, saludo, collage de las últimas fotos, accesos al álbum, dedicatorias y quiz |
 | Álbum | Dos categorías, subida múltiple, comentario opcional, compresión en el navegador, progreso por foto, reintento, errores claros, galería en mosaico con carga progresiva y paginada, filtro «Mías», visor a pantalla completa con deslizamiento, borrar mis fotos |
 | Dedicatorias | Libro de firmas: escribir unas palabras a los novios (validación y contador), firmadas con el nombre, más recientes primero, borrar las propias, moderación opcional, tiempo real. Sin votos ni ranking |
-| Quiz | Intro, instrucciones, 4 opciones, progreso, saltar entre preguntas, confirmación, resultado con % y mensaje, consulta posterior, clasificación opcional |
+| Quiz | Intro, 4 opciones, progreso, cronómetro, saltar entre preguntas, confirmación, resultado con % y tiempo, consulta posterior y clasificación final (aciertos y, a igualdad, menor tiempo) |
 | Perfil | Cambiar nombre, ver mis límites, explicación de la identidad |
 | Administración (`/admin`) | Configuración, moderar dedicatorias y fotos, crear/editar/borrar preguntas |
 
@@ -136,6 +136,11 @@ cp .env.example .env.local    # y rellénalo
   - Editar, ocultar o mostrar, borrar y reordenar con las flechas.
   - **Reiniciar resultados:** borra los resultados guardados para que todos puedan volver a jugar (útil tras hacer pruebas).
   - Los cambios llegan a los invitados en unos 30 segundos.
+- **Control del juego** (arriba en `/admin` → Quiz):
+  1. **Abrir el quiz** cuando queráis que jueguen. Al abrirlo se oculta cualquier clasificación anterior.
+  2. Mientras está abierto, la clasificación se ve en directo en el panel (solo la ven los administradores; se refresca cada 15 s).
+  3. **Cerrar el quiz** para dejar de aceptar respuestas y **Publicar clasificación** para que todos la vean en `/quiz`. A los invitados les cambia la pantalla sola, sin recargar.
+- **Cómo se ordena:** más aciertos primero; a igualdad de aciertos, quien tardó menos. El tiempo se mide **en el servidor** desde que el invitado pulsa «Empezar» hasta que entrega, así que no se puede falsear desde el navegador. Las preguntas no se envían hasta pulsar «Empezar», para que nadie pueda verlas antes de que corra el reloj. El cronómetro no se para si el invitado sale y vuelve.
 - O bien
 - Copia `data/quiz-questions.example.json` a `data/mis-preguntas.json`, edítalo y ejecuta `npm run seed:quiz -- data/mis-preguntas.json`. Las preguntas de ejemplo vienen con `"active": false`.
 
@@ -167,8 +172,8 @@ Vercel Hobby es solo para uso personal no comercial. Una boda entre amigos lo cu
 | Riesgo | Control |
 |---|---|
 | Borrar fotos o dedicatorias ajenas | Solo vía `/api`, que exige ser el autor; los administradores se comprueban en el servidor |
-| Ver las respuestas del quiz | `quizQuestions` es ilegible para el cliente; la API entrega las preguntas sin la solución y corrige en el servidor. Un único intento si se guardan resultados |
-| Cambiar resultados del quiz | Solo los escribe el servidor; `create` falla si ya existe |
+| Ver las respuestas del quiz | `quizQuestions` es ilegible para el cliente; la API entrega las preguntas sin la solución (y solo tras pulsar «Empezar») y corrige en el servidor. Un único intento si se guardan resultados |
+| Cambiar resultados o el tiempo del quiz | Solo los escribe el servidor; `create` falla si ya existe. El inicio se guarda en `quizStarts` (ilegible para el cliente) y el tiempo se calcula en el servidor |
 | Subir archivos enormes o vídeos | Navegador: tipo y ≤ 5 MB, compresión a ~300–600 KB. Servidor: firma de Cloudinary limitada a `jpg,png,webp`, `public_id` único dentro de la carpeta del usuario y sin sobrescribir. Antes de registrar la foto, el servidor comprueba el peso real (≤ `MAX_STORED_PHOTO_KB`) y borra la que no cumple |
 | Superar el límite de fotos manipulando el formulario | Contadores por invitado en el servidor (20 fotos y 10 firmas extra para reintentos), tope global `MAX_TOTAL_PHOTOS` |
 | Escrituras ilimitadas | Límites por invitado (fotos, dedicatorias), 15 s entre dedicatorias, 5 s entre cambios de nombre |
@@ -224,7 +229,7 @@ Clasificación pedida:
 
 - Fecha real de la boda: no se muestra ni hay cuenta atrás hasta conocerla.
 - Preguntas definitivas del quiz.
-- Quiz: ¿guardar resultados?, ¿mostrar la corrección?, ¿publicar la clasificación? Ahora: guardar sí, corrección sí, clasificación no. Todo se cambia en `/admin`.
+- Quiz: ¿guardar resultados?, ¿mostrar la corrección?, ¿publicar la clasificación? Ahora: guardar sí, corrección sí, clasificación al final (botón «Publicar clasificación»). Todo se cambia en `/admin`.
 - Moderación de dedicatorias: posterior (por defecto) o previa.
 - Si añadir un «código de la boda» para frenar accesos de fuera.
 - Cuándo descargar y borrar las fotos.
