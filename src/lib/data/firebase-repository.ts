@@ -11,6 +11,7 @@ import {
   type DocumentData,
   type QueryConstraint,
 } from "firebase/firestore";
+import { withBasePath } from "../base-path";
 import { ensureUser, getFirebase } from "../firebase/client";
 import type { Anecdote, AppSettings, Photo, QuizLeaderboardEntry, QuizResult } from "../types";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "../validation";
@@ -54,7 +55,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const user = await ensureUser();
   let res: Response;
   try {
-    res = await fetch(path, {
+    res = await fetch(withBasePath(path), {
       method: init.method ?? "GET",
       headers: { Authorization: `Bearer ${await user.getIdToken()}`, "Content-Type": "application/json" },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -107,7 +108,7 @@ export const firebaseRepository: DataRepository = {
 
   async capabilities() {
     try {
-      const res = await fetch("/api/status", { cache: "no-store" });
+      const res = await fetch(withBasePath("/api/status"), { cache: "no-store" });
       return (await res.json()) as Capabilities;
     } catch {
       return { server: false, uploads: false };

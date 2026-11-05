@@ -159,7 +159,7 @@ function Dashboard() {
     ["quiz", `Quiz (${data.questions.length})`],
     ["anecdotas", `Anécdotas (${data.anecdotes.length})`],
     ["fotos", `Fotos (${data.stats.photos})`],
-    ["ajustes", "Ajustes"],
+    ["ajustes", "Configuración"],
   ];
 
   return (
@@ -176,14 +176,14 @@ function Dashboard() {
           </div>
         ))}
       </div>
-      <div className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4" role="tablist">
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="Secciones de administración">
         {tabs.map(([id, label]) => (
           <button
             key={id}
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`min-h-10 shrink-0 rounded-full border px-4 text-sm ${tab === id ? "border-sage-dark bg-sage-dark text-paper" : "border-sand bg-paper text-muted"}`}
+            className={`min-h-11 rounded-full border px-3 text-sm transition ${tab === id ? "border-sage-dark bg-sage-dark text-paper" : "border-sand bg-paper text-muted hover:text-ink"}`}
           >
             {label}
           </button>

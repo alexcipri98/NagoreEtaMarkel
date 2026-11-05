@@ -1,9 +1,11 @@
 import type { NextConfig } from "next";
+import { BASE_PATH } from "./src/lib/base-path";
 
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  basePath: BASE_PATH,
   poweredByHeader: false,
   turbopack: {
     rules: {
@@ -12,6 +14,17 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async redirects() {
+    return [
+      { source: "/", destination: BASE_PATH, basePath: false, permanent: false },
+      ...["album", "anecdotas", "ranking", "quiz", "perfil", "admin"].map((page) => ({
+        source: `/${page}`,
+        destination: `${BASE_PATH}/${page}`,
+        basePath: false as const,
+        permanent: false,
+      })),
+    ];
   },
   async headers() {
     return [

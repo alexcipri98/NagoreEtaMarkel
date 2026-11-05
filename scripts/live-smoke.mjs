@@ -3,7 +3,7 @@ import { cert, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 
-const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+const BASE = process.env.BASE_URL ?? "http://localhost:3000/nagoreEtaMarkel";
 const IMAGE = process.argv[2];
 const KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 const PROJECT = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
