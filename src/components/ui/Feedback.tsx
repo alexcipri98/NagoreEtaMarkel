@@ -58,7 +58,7 @@ export function Toasts() {
           }`}
         >
           {t.tone === "success" && <CheckIcon className="h-5 w-5 shrink-0" />}
-          <span>{t.message}</span>
+          <div>{t.message}</div>
           <button onClick={() => dismissToast(t.id)} aria-label="Cerrar aviso" className="ml-1 opacity-70 hover:opacity-100">
             <CloseIcon className="h-4 w-4" />
           </button>

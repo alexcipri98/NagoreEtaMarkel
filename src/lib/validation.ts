@@ -1,4 +1,4 @@
-import type { AppSettings, PhotoCategory } from "./types";
+import { GUEST_RELATIONS, type AppSettings, type GuestRelation, type PhotoCategory } from "./types.ts";
 
 function envNumber(value: string | undefined, fallback: number) {
   const n = Number(value);
@@ -49,6 +49,14 @@ export function validateGuest(firstName: string, lastName: string) {
     firstName: validateNamePart(firstName, "nombre"),
     lastName: validateNamePart(lastName, "apellido"),
   };
+}
+
+export function isGuestRelation(value: unknown): value is GuestRelation {
+  return GUEST_RELATIONS.some((r) => r.id === value);
+}
+
+export function relationJoke(relation: GuestRelation) {
+  return GUEST_RELATIONS.find((r) => r.id === relation)!.joke;
 }
 
 export function displayName(firstName: string, lastName: string) {

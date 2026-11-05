@@ -124,12 +124,18 @@ await step("Pantalla de bienvenida y validación", async () => {
   await shot("01-bienvenida");
   await clickText("Entrar a la celebración");
   await waitText("Falta tu nombre");
+  await waitText("Elige una opción");
+  await waitText("respondas con sinceridad");
 });
 
 await step("Identificación del invitado", async () => {
   await type('input[autocomplete="given-name"]', "Laura");
   await type('input[autocomplete="family-name"]', "García Martín");
+  await clickText("Amigx de la novia", "label");
   await clickText("Entrar a la celebración");
+  await waitText("Se han guardado tus datos");
+  await waitText("Relación con los novios: Amante del novio");
+  await shot("02-snackbar");
   await waitText("Hola, Laura");
   await sleep(900);
   await shot("02-inicio");

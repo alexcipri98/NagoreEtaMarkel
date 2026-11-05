@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { friendlyError, repository, type Capabilities } from "@/lib/data";
 import type { AppSettings, GuestProfile, GuestStats } from "@/lib/types";
-import { DEFAULT_SETTINGS, displayName } from "@/lib/validation";
+import { DEFAULT_SETTINGS, displayName, isGuestRelation } from "@/lib/validation";
 
 const PROFILE_KEY = "nem:guest";
 
@@ -11,7 +11,7 @@ type Status = "loading" | "needs-profile" | "connecting" | "ready" | "error";
 
 export interface Toast {
   id: number;
-  message: string;
+  message: ReactNode;
   tone: "success" | "error" | "info";
 }
 
@@ -27,17 +27,18 @@ interface AppContextValue {
   capabilities: Capabilities;
   saveProfile: (profile: GuestProfile) => Promise<void>;
   retry: () => void;
-  toast: (message: string, tone?: Toast["tone"]) => void;
+  toast: (message: ReactNode, tone?: Toast["tone"], durationMs?: number) => void;
   toasts: Toast[];
   dismissToast: (id: number) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-function readProfile(): GuestProfile | null {
+function readProfile(): { profile: GuestProfile; complete: boolean } | null {
   try {
     const p = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? "null");
-    return p && typeof p.firstName === "string" && typeof p.lastName === "string" ? p : null;
+    if (!p || typeof p.firstName !== "string" || typeof p.lastName !== "string") return null;
+    return { profile: p, complete: isGuestRelation(p.relation) };
   } catch {
     return null;
   }
@@ -56,10 +57,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const dismissToast = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), []);
   const toast = useCallback(
-    (message: string, tone: Toast["tone"] = "success") => {
+    (message: ReactNode, tone: Toast["tone"] = "success", durationMs = tone === "error" ? 6000 : 3500) => {
       const id = ++toastId.current;
       setToasts((list) => [...list.slice(-2), { id, message, tone }]);
-      setTimeout(() => dismissToast(id), tone === "error" ? 6000 : 3500);
+      setTimeout(() => dismissToast(id), durationMs);
     },
     [dismissToast],
   );
@@ -81,8 +82,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const stored = readProfile();
     queueMicrotask(() => {
-      setProfile(stored);
-      if (stored) connect(stored).catch(() => undefined);
+      setProfile(stored?.profile ?? null);
+      if (stored?.complete) connect(stored.profile).catch(() => undefined);
       else setStatus("needs-profile");
     });
     repository.capabilities().then(setCapabilities);
@@ -100,7 +101,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const saveProfile = useCallback(
     async (p: GuestProfile) => {
-      const clean = { firstName: p.firstName.trim(), lastName: p.lastName.trim() };
+      const clean = { firstName: p.firstName.trim(), lastName: p.lastName.trim(), relation: p.relation };
       await connect(clean);
       localStorage.setItem(PROFILE_KEY, JSON.stringify(clean));
       setProfile(clean);
@@ -109,7 +110,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const retry = useCallback(() => {
-    if (profile) connect(profile).catch(() => undefined);
+    if (profile && isGuestRelation(profile.relation)) connect(profile).catch(() => undefined);
     else setStatus("needs-profile");
   }, [connect, profile]);
 

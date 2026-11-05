@@ -1,5 +1,6 @@
 "use client";
 
+import { relationJoke } from "@/lib/validation";
 import { useApp } from "../providers/AppProvider";
 import { ProfileForm } from "../profile/ProfileForm";
 import { FloralDivider, Sprig } from "../ui/Decor";
@@ -27,7 +28,24 @@ export function WelcomeGate() {
             submitLabel="Entrar a la celebración"
             onSubmit={async (p) => {
               await saveProfile(p);
-              toast(`¡Hola, ${p.firstName.trim()}! Qué bien que estés aquí.`);
+              toast(
+                <div className="flex flex-col gap-2.5 py-1">
+                  <p>Se han guardado tus datos:</p>
+                  <dl className="flex flex-col gap-1.5">
+                    {[
+                      ["Nombre", p.firstName.trim()],
+                      ["Apellido", p.lastName.trim()],
+                      ["Relación con los novios", <u key="r" className="underline-offset-2">{relationJoke(p.relation)}</u>],
+                    ].map(([label, value]) => (
+                      <div key={String(label)}>
+                        <dt className="inline font-bold">{label}:</dt> <dd className="inline">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>,
+                "success",
+                8000,
+              );
             }}
           />
           <p className="mt-4 text-center text-xs leading-relaxed text-muted">

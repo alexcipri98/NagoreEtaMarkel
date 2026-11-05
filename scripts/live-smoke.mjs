@@ -61,11 +61,15 @@ try {
   const B = await signUp();
   check("Acceso anónimo de dos invitados", Boolean(A.token && B.token));
 
-  let r = await call(A, "POST", "/api/guest", { firstName: "Prueba", lastName: "Automática Uno" });
+  let r = await call(A, "POST", "/api/guest", { firstName: "Prueba", lastName: "Automática Uno", relation: "familia" });
   check("Registrar invitado A", r.status === 200, r.data.displayName);
   r = await call(B, "POST", "/api/guest", { firstName: "Prueba", lastName: "Automática Dos" });
-  check("Registrar invitado B", r.status === 200);
-  r = await call(B, "POST", "/api/guest", { firstName: "<b>", lastName: "x" });
+  check("Exige la relación con los novios", r.status === 400, r.data.error);
+  r = await call(B, "POST", "/api/guest", { firstName: "Prueba", lastName: "Automática Dos", relation: "amante" });
+  check("Rechaza una relación inventada", r.status === 400);
+  r = await call(B, "POST", "/api/guest", { firstName: "Prueba", lastName: "Automática Dos", relation: "acompanante" });
+  check("Registrar invitado B", r.status === 200 && (await db.collection("guests").doc(B.uid).get()).get("relation") === "acompanante");
+  r = await call(B, "POST", "/api/guest", { firstName: "<b>", lastName: "x", relation: "familia" });
   check("Rechaza nombre no válido", r.status === 400, r.data.error);
 
   r = await call(A, "POST", "/api/dedications", { text: "  " });

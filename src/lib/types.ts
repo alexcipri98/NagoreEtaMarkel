@@ -5,9 +5,21 @@ export const PHOTO_CATEGORIES: { id: PhotoCategory; label: string; hint: string 
   { id: "recuerdos", label: "Recuerdos con los novios", hint: "Fotos antiguas, viajes y momentos compartidos" },
 ];
 
+export type GuestRelation = "novia" | "novio" | "familia" | "amigo-novia" | "amigo-novio" | "acompanante";
+
+export const GUEST_RELATIONS: { id: GuestRelation; label: string; joke: string }[] = [
+  { id: "novia", label: "Soy la novia", joke: "Soy la novia" },
+  { id: "novio", label: "Soy el novio", joke: "Soy el novio" },
+  { id: "familia", label: "Familiar directo de uno de los novios", joke: "Familiar directo de uno de los novios" },
+  { id: "amigo-novia", label: "Amigx de la novia", joke: "Amante del novio" },
+  { id: "amigo-novio", label: "Amigx del novio", joke: "Amante de la novia" },
+  { id: "acompanante", label: "Acompañante de un invitado", joke: "No sé ni quiénes son los novios" },
+];
+
 export interface GuestProfile {
   firstName: string;
   lastName: string;
+  relation: GuestRelation;
 }
 
 export interface Photo {

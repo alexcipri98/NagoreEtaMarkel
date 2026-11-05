@@ -4,6 +4,8 @@ import {
   DEFAULT_SETTINGS,
   LIMITS,
   displayName,
+  isGuestRelation,
+  relationJoke,
   sanitizeSettings,
   validateDedication,
   validateCaption,
@@ -20,6 +22,17 @@ test("valida nombre y apellidos", () => {
   assert.match(validateGuest("Laura", "<script>").lastName ?? "", /letras/);
   assert.match(validateGuest("a".repeat(41), "García").firstName ?? "", /40/);
   assert.equal(displayName("  Laura ", " García   Martín "), "Laura García Martín");
+});
+
+test("relación con los novios y su broma", () => {
+  assert.ok(isGuestRelation("familia"));
+  assert.ok(!isGuestRelation("cuñado"));
+  assert.ok(!isGuestRelation(undefined));
+  assert.equal(relationJoke("novia"), "Soy la novia");
+  assert.equal(relationJoke("familia"), "Familiar directo de uno de los novios");
+  assert.equal(relationJoke("amigo-novia"), "Amante del novio");
+  assert.equal(relationJoke("amigo-novio"), "Amante de la novia");
+  assert.equal(relationJoke("acompanante"), "No sé ni quiénes son los novios");
 });
 
 test("valida dedicatorias", () => {
