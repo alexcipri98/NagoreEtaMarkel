@@ -161,6 +161,8 @@ try {
   check("Invitado anónimo no es administrador", r.status === 200 && r.data.isAdmin === false);
   r = await call(A, "GET", "/api/admin/overview");
   check("Administración bloqueada para invitados", r.status === 403, r.data.error);
+  r = await call(A, "GET", "/api/admin/photos/export");
+  check("Exportación de fotos bloqueada para invitados", r.status === 403, r.data.error);
 
   if (IMAGE) {
     const sign = await call(A, "POST", "/api/photos/sign");

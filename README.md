@@ -36,7 +36,7 @@ npm run dev            # http://localhost:3000  (modo demostración si no hay .e
 | Dedicatorias | Libro de firmas: escribir unas palabras a los novios (validación y contador), firmadas con el nombre, más recientes primero, borrar las propias, moderación opcional, tiempo real. Sin votos ni ranking |
 | Quiz | Intro, 4 opciones, progreso, cronómetro, saltar entre preguntas, confirmación, resultado con % y tiempo, consulta posterior y clasificación final (aciertos y, a igualdad, menor tiempo) |
 | Perfil | Cambiar nombre, ver mis límites, explicación de la identidad |
-| Administración (`/admin`) | Configuración, moderar dedicatorias y fotos, crear/editar/borrar preguntas |
+| Administración (`/admin`) | Configuración, moderar dedicatorias y fotos, crear/editar/borrar preguntas, control del quiz (abrir/cerrar, clasificación en vivo y publicada) y descarga de todas las fotos en ZIP |
 
 ## 3. Arquitectura
 
@@ -187,8 +187,9 @@ Cabeceras: `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` y `noindex` par
 - **El QR no es una protección.** Una URL difícil de adivinar tampoco: se puede reenviar, fotografiar o quedar en el historial.
 - **Las URLs de Cloudinary son públicas:** quien tenga la URL de una imagen puede abrirla sin pasar por la web. Los nombres son aleatorios (24 caracteres hexadecimales) y no se listan, pero eso es oscuridad, no control de acceso. Las URLs privadas firmadas de Cloudinary requieren funciones de planes de pago.
 - **Mejora posible sin coste:** pedir un «código de la boda» (impreso junto al QR) que el servidor compruebe antes de crear el perfil. Frena a curiosos, pero no a quien tenga el código.
+- **Descargar todas las fotos:** en `/admin` → Fotos, «Descargar todas las imágenes» pide a `/api/admin/photos/export` la lista completa (no las 200 que se ven en la tabla), descarga los originales directamente desde Cloudinary en el navegador y los empaqueta en ZIP de ~100 MB (`boda/` y `recuerdos/`). Incluye las ocultas. No pasa por Netlify, así que no gasta su ancho de banda; sí gasta transferencia de Cloudinary (~1 crédito por GB de originales). La API de ZIP de Cloudinary no se usa porque el plan Free puede bloquear la descarga de archivos.
 - **Cómo borrar todo después de la boda:**
-  1. Descarga las fotos: Cloudinary → Media Library → carpeta `nem` → seleccionar → *Download*. Todas llevan la etiqueta `nagore-eta-markel`.
+  1. Descarga las fotos con el botón de `/admin` (o a mano: Cloudinary → Media Library → carpeta `nem` → seleccionar → *Download*; todas llevan la etiqueta `nagore-eta-markel`).
   2. Borra los archivos en Cloudinary: borrado masivo por carpeta o etiqueta.
   3. Borra las colecciones en Firestore desde la consola o con `npx firebase firestore:delete --all-collections` (irreversible).
   4. Opcional: elimina el proyecto de Vercel y el de Firebase.

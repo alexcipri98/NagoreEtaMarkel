@@ -7,6 +7,7 @@ import { signInAdminWithGoogle } from "@/lib/firebase/client";
 import type { AppSettings, Dedication, Photo, QuizQuestion } from "@/lib/types";
 import { useApp } from "../providers/AppProvider";
 import { ConfirmDialog, EmptyState, ErrorNotice, PageHeader, Skeleton, Spinner, timeAgo } from "../ui/Feedback";
+import { PhotosDownload } from "./PhotosDownload";
 import { QuizAdmin } from "./QuizAdmin";
 
 interface Overview {
@@ -234,6 +235,14 @@ function Dashboard() {
         ) : (
           <EmptyState title="Sin dedicatorias" text="Todavía nadie ha firmado el libro." />
         ))}
+
+      {tab === "fotos" && <PhotosDownload />}
+
+      {tab === "fotos" && data.stats.photos > data.photos.length && (
+        <p className="mb-4 text-sm text-muted">
+          Se muestran las {data.photos.length} fotos más recientes de {data.stats.photos}.
+        </p>
+      )}
 
       {tab === "fotos" &&
         (data.photos.length ? (

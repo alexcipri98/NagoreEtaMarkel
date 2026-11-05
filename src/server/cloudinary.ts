@@ -31,6 +31,10 @@ export function createUploadSignature(publicId: string) {
   return { cloudName, apiKey, params, signature: signParams(params, apiSecret) };
 }
 
+export function originalUrl(publicId: string) {
+  return `https://res.cloudinary.com/${credentials().cloudName}/image/upload/${publicId}`;
+}
+
 export function deliveryUrls(publicId: string) {
   const base = `https://res.cloudinary.com/${credentials().cloudName}/image/upload`;
   return {
