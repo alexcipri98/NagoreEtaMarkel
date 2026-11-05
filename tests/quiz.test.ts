@@ -4,7 +4,7 @@ import { signParams } from "../src/lib/cloudinary-signature.ts";
 import { gradeQuiz, quizVerdict, sanitizeAnswers } from "../src/lib/quiz.ts";
 import { rankBy } from "../src/lib/ranking.ts";
 
-test("ranking con empates estilo competición (1, 1, 3)", () => {
+test("clasificación del quiz con empates estilo competición (1, 1, 3)", () => {
   const items = [
     { id: "a", votes: 2, at: 3 },
     { id: "b", votes: 5, at: 2 },

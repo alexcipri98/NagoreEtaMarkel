@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { friendlyError } from "@/lib/data";
 import { api } from "@/lib/data/firebase-repository";
 import { signInAdminWithGoogle } from "@/lib/firebase/client";
-import type { Anecdote, AppSettings, Photo, QuizQuestion } from "@/lib/types";
+import type { AppSettings, Dedication, Photo, QuizQuestion } from "@/lib/types";
 import { useApp } from "../providers/AppProvider";
 import { ConfirmDialog, EmptyState, ErrorNotice, PageHeader, Skeleton, Spinner, timeAgo } from "../ui/Feedback";
 import { QuizAdmin } from "./QuizAdmin";
@@ -12,17 +12,16 @@ import { QuizAdmin } from "./QuizAdmin";
 interface Overview {
   settings: AppSettings;
   questions: QuizQuestion[];
-  anecdotes: Anecdote[];
+  dedications: Dedication[];
   photos: (Photo & { status: string })[];
   stats: { guests: number; quizResults: number; photos: number };
 }
 
-type Tab = "ajustes" | "anecdotas" | "fotos" | "quiz";
+type Tab = "ajustes" | "dedicatorias" | "fotos" | "quiz";
 
 const SETTING_TOGGLES: [keyof AppSettings, string, string][] = [
   ["uploadsOpen", "Subidas de fotos abiertas", "Permite añadir fotos al álbum."],
-  ["anecdotesOpen", "Buzón de anécdotas abierto", "Permite publicar anécdotas nuevas."],
-  ["votingOpen", "Votaciones abiertas", "Ciérralas para congelar el ranking final."],
+  ["dedicationsOpen", "Libro de dedicatorias abierto", "Permite escribir dedicatorias nuevas."],
   ["quizOpen", "Quiz abierto", "Muestra las preguntas y acepta respuestas."],
   ["quizSaveResults", "Guardar resultados del quiz", "Permite un único intento y una clasificación."],
   ["quizRevealAnswers", "Mostrar respuestas correctas", "Al terminar, cada invitado ve la corrección."],
@@ -31,8 +30,7 @@ const SETTING_TOGGLES: [keyof AppSettings, string, string][] = [
 
 const SETTING_NUMBERS: [keyof AppSettings, string, number, number][] = [
   ["maxPhotosPerGuest", "Fotos por invitado", 0, 200],
-  ["maxAnecdotesPerGuest", "Anécdotas por invitado", 0, 50],
-  ["maxVotesPerGuest", "Votos por invitado", 1, 50],
+  ["maxDedicationsPerGuest", "Dedicatorias por invitado", 0, 50],
 ];
 
 function SettingsPanel({ initial, onSaved }: { initial: AppSettings; onSaved: (s: AppSettings) => void }) {
@@ -72,13 +70,13 @@ function SettingsPanel({ initial, onSaved }: { initial: AppSettings; onSaved: (s
         ))}
         <label className="flex items-center justify-between gap-4 py-3">
           <span>
-            <span className="block font-medium">Moderación de anécdotas</span>
+            <span className="block font-medium">Moderación de dedicatorias</span>
             <span className="text-sm text-muted">Previa: no se publican hasta que las apruebes.</span>
           </span>
           <select
             className="field w-auto"
-            value={settings.anecdoteModeration}
-            onChange={(e) => setSettings((s) => ({ ...s, anecdoteModeration: e.target.value as AppSettings["anecdoteModeration"] }))}
+            value={settings.dedicationModeration}
+            onChange={(e) => setSettings((s) => ({ ...s, dedicationModeration: e.target.value as AppSettings["dedicationModeration"] }))}
           >
             <option value="post">Posterior</option>
             <option value="pre">Previa</option>
@@ -157,7 +155,7 @@ function Dashboard() {
 
   const tabs: [Tab, string][] = [
     ["quiz", `Quiz (${data.questions.length})`],
-    ["anecdotas", `Anécdotas (${data.anecdotes.length})`],
+    ["dedicatorias", `Dedicatorias (${data.dedications.length})`],
     ["fotos", `Fotos (${data.stats.photos})`],
     ["ajustes", "Configuración"],
   ];
@@ -192,32 +190,30 @@ function Dashboard() {
 
       {tab === "ajustes" && <SettingsPanel initial={data.settings} onSaved={(settings) => setData({ ...data, settings })} />}
 
-      {tab === "anecdotas" &&
-        (data.anecdotes.length ? (
+      {tab === "dedicatorias" &&
+        (data.dedications.length ? (
           <ul className="flex flex-col gap-3">
-            {data.anecdotes.map((a) => (
-              <li key={a.id} className="card p-4">
+            {data.dedications.map((d) => (
+              <li key={d.id} className="card p-4">
                 <div className="flex items-center gap-2 text-xs text-muted">
-                  <StatusBadge status={a.status} /> {a.authorName} · {timeAgo(a.createdAt)} · {a.voteCount} votos
+                  <StatusBadge status={d.status} /> {d.authorName} · {timeAgo(d.createdAt)}
                 </div>
-                <p className="mt-2 whitespace-pre-line">{a.text}</p>
+                <p className="mt-2 whitespace-pre-line">{d.text}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {a.status !== "published" && (
-                    <button className="btn-ghost min-h-10 px-4 text-sm" disabled={busy} onClick={() => run(() => api(`/api/admin/anecdotes/${a.id}`, { method: "PATCH", body: { status: "published" } }), "Anécdota publicada.")}>
-                      Publicar
-                    </button>
-                  )}
-                  {a.status !== "hidden" && (
+                  {d.status !== "published" && (
                     <button
                       className="btn-ghost min-h-10 px-4 text-sm"
                       disabled={busy}
-                      onClick={() =>
-                        setConfirm({
-                          title: "¿Ocultar anécdota?",
-                          text: "Dejará de verse y se devolverán sus votos a quienes la votaron.",
-                          run: () => api(`/api/admin/anecdotes/${a.id}`, { method: "PATCH", body: { status: "hidden" } }),
-                        })
-                      }
+                      onClick={() => run(() => api(`/api/admin/dedications/${d.id}`, { method: "PATCH", body: { status: "published" } }), "Dedicatoria publicada.")}
+                    >
+                      Publicar
+                    </button>
+                  )}
+                  {d.status !== "hidden" && (
+                    <button
+                      className="btn-ghost min-h-10 px-4 text-sm"
+                      disabled={busy}
+                      onClick={() => run(() => api(`/api/admin/dedications/${d.id}`, { method: "PATCH", body: { status: "hidden" } }), "Dedicatoria oculta.")}
                     >
                       Ocultar
                     </button>
@@ -226,7 +222,7 @@ function Dashboard() {
                     className="btn-ghost min-h-10 px-4 text-sm text-clay"
                     disabled={busy}
                     onClick={() =>
-                      setConfirm({ title: "¿Borrar anécdota?", text: "Se eliminará definitivamente.", run: () => api(`/api/admin/anecdotes/${a.id}`, { method: "DELETE" }) })
+                      setConfirm({ title: "¿Borrar dedicatoria?", text: "Se eliminará definitivamente.", run: () => api(`/api/admin/dedications/${d.id}`, { method: "DELETE" }) })
                     }
                   >
                     Borrar
@@ -236,7 +232,7 @@ function Dashboard() {
             ))}
           </ul>
         ) : (
-          <EmptyState title="Sin anécdotas" text="Todavía no se ha publicado ninguna." />
+          <EmptyState title="Sin dedicatorias" text="Todavía nadie ha firmado el libro." />
         ))}
 
       {tab === "fotos" &&
@@ -332,7 +328,7 @@ export function AdminView() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeader eyebrow="Zona privada" title="Administración" text="Moderación, preguntas del quiz y ajustes del concurso." />
+      <PageHeader eyebrow="Zona privada" title="Administración" text="Preguntas del quiz, moderación y configuración." />
       {mode === "demo" ? (
         <EmptyState
           title="Disponible cuando se conecte Firebase"

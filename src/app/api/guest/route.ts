@@ -33,7 +33,7 @@ export const POST = route(async (request) => {
         lastActiveAt: FieldValue.serverTimestamp(),
         ...(snap.exists
           ? {}
-          : { createdAt: FieldValue.serverTimestamp(), photoCount: 0, anecdoteCount: 0, votesUsed: 0, signedCount: 0 }),
+          : { createdAt: FieldValue.serverTimestamp(), photoCount: 0, dedicationCount: 0, signedCount: 0 }),
       },
       { merge: true },
     );

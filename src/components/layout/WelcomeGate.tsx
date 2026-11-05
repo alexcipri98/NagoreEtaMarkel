@@ -18,7 +18,7 @@ export function WelcomeGate() {
           </h1>
           <FloralDivider className="my-6" />
           <p className="text-muted">
-            Antes de entrar, dinos quién eres para que tus fotos y anécdotas lleven tu nombre.
+            Antes de entrar, dinos quién eres para que tus fotos y dedicatorias lleven tu nombre.
           </p>
         </div>
         <div className="card mt-8 p-6 animate-fade-up [animation-delay:120ms]">

@@ -27,7 +27,7 @@
       ]
     },
     {
-      "collectionGroup": "anecdotes",
+      "collectionGroup": "dedications",
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "status", "order": "ASCENDING" },
@@ -35,7 +35,7 @@
       ]
     },
     {
-      "collectionGroup": "anecdotes",
+      "collectionGroup": "dedications",
       "queryScope": "COLLECTION",
       "fields": [
         { "fieldPath": "authorId", "order": "ASCENDING" },

@@ -1,7 +1,7 @@
-import type { Anecdote, AppSettings, GuestStats, Photo, QuizResult } from "../types";
+import type { AppSettings, Dedication, GuestStats, Photo, QuizResult } from "../types";
 import { gradeQuiz } from "../quiz";
-import { sampleAnecdotes, samplePhotos, sampleQuestions } from "../demo/samples";
-import { DEFAULT_SETTINGS, displayName, validateAnecdote } from "../validation";
+import { sampleDedications, samplePhotos, sampleQuestions } from "../demo/samples";
+import { DEFAULT_SETTINGS, displayName, validateDedication } from "../validation";
 import { ApiError, type DataRepository } from "./repository";
 
 const KEY = "nem:demo:v1";
@@ -9,17 +9,19 @@ const KEY = "nem:demo:v1";
 interface DemoState {
   uid: string;
   name: string;
-  anecdotes: Anecdote[];
-  votes: string[];
+  dedications: Dedication[];
   quiz: QuizResult | null;
 }
 
 function load(): DemoState {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      return { ...saved, dedications: Array.isArray(saved.dedications) ? saved.dedications : [] };
+    }
   } catch {}
-  return { uid: `demo-${Math.random().toString(36).slice(2, 10)}`, name: "", anecdotes: [], votes: [], quiz: null };
+  return { uid: `demo-${Math.random().toString(36).slice(2, 10)}`, name: "", dedications: [], quiz: null };
 }
 
 let state: DemoState | null = null;
@@ -44,17 +46,8 @@ function watch(fn: () => void) {
 
 const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));
 
-function allAnecdotes(): Anecdote[] {
-  const s = getState();
-  return [...s.anecdotes, ...sampleAnecdotes].map((a) => ({
-    ...a,
-    voteCount: a.voteCount + (s.votes.includes(a.id) ? 1 : 0),
-  }));
-}
-
 function stats(): GuestStats {
-  const s = getState();
-  return { photoCount: localPhotos.length, anecdoteCount: s.anecdotes.length, votesUsed: s.votes.length };
+  return { photoCount: localPhotos.length, dedicationCount: getState().dedications.length };
 }
 
 const settings: AppSettings = DEFAULT_SETTINGS;
@@ -65,7 +58,7 @@ export const demoRepository: DataRepository = {
   async connect(profile) {
     const s = getState();
     s.name = displayName(profile.firstName, profile.lastName);
-    s.anecdotes = s.anecdotes.map((a) => ({ ...a, authorName: s.name }));
+    s.dedications = s.dedications.map((d) => ({ ...d, authorName: s.name }));
     save();
     return { uid: s.uid };
   },
@@ -126,58 +119,33 @@ export const demoRepository: DataRepository = {
     save();
   },
 
-  subscribeAnecdotes(_uid, cb) {
-    return watch(() => cb(allAnecdotes().sort((a, b) => b.createdAt - a.createdAt)));
+  subscribeDedications(_uid, cb) {
+    return watch(() => cb([...getState().dedications, ...sampleDedications].sort((a, b) => b.createdAt - a.createdAt)));
   },
 
-  async createAnecdote(text) {
-    const error = validateAnecdote(text);
+  async createDedication(text) {
+    const error = validateDedication(text);
     if (error) throw new ApiError(error);
     await delay();
     const s = getState();
-    if (s.anecdotes.length >= settings.maxAnecdotesPerGuest) throw new ApiError("Has llegado al máximo de anécdotas.");
-    const anecdote: Anecdote = {
+    if (s.dedications.length >= settings.maxDedicationsPerGuest) throw new ApiError("Has llegado al máximo de dedicatorias.");
+    const dedication: Dedication = {
       id: `local${Date.now()}`,
       authorId: s.uid,
       authorName: s.name,
       text: text.trim(),
       createdAt: Date.now(),
-      voteCount: 0,
       status: "published",
       demo: true,
     };
-    s.anecdotes.unshift(anecdote);
+    s.dedications.unshift(dedication);
     save();
-    return anecdote;
+    return dedication;
   },
 
-  async deleteAnecdote(id) {
+  async deleteDedication(id) {
     const s = getState();
-    s.anecdotes = s.anecdotes.filter((a) => a.id !== id);
-    save();
-  },
-
-  subscribeMyVotes(_uid, cb) {
-    return watch(() => cb(new Set(getState().votes)));
-  },
-
-  async vote(id) {
-    await delay(200);
-    const s = getState();
-    const anecdote = allAnecdotes().find((a) => a.id === id);
-    if (!anecdote) throw new ApiError("Esa anécdota ya no está disponible.");
-    if (anecdote.authorId === s.uid) throw new ApiError("No vale votar tu propia anécdota.");
-    if (s.votes.includes(id)) return;
-    if (s.votes.length >= settings.maxVotesPerGuest)
-      throw new ApiError(`Ya has usado tus ${settings.maxVotesPerGuest} votos. Retira uno para apoyar otra anécdota.`);
-    s.votes.push(id);
-    save();
-  },
-
-  async unvote(id) {
-    await delay(200);
-    const s = getState();
-    s.votes = s.votes.filter((v) => v !== id);
+    s.dedications = s.dedications.filter((d) => d.id !== id);
     save();
   },
 

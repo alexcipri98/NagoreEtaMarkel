@@ -33,16 +33,10 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Anécdotas: publicadas para todos; las propias (p. ej. pendientes) para su autor.
-    match /anecdotes/{anecdoteId} {
+    // Dedicatorias: publicadas para todos; las propias (p. ej. pendientes) para su autor.
+    match /dedications/{dedicationId} {
       allow read: if signedIn()
         && (resource.data.status == 'published' || resource.data.authorId == request.auth.uid);
-      allow write: if false;
-    }
-
-    // Votos: cada invitado solo ve los suyos (el voto es secreto).
-    match /anecdoteVotes/{voteId} {
-      allow read: if signedIn() && resource.data.voterId == request.auth.uid;
       allow write: if false;
     }
 

@@ -26,16 +26,15 @@ export interface Photo {
   demo?: "sample" | "local";
 }
 
-export type AnecdoteStatus = "published" | "pending" | "hidden";
+export type DedicationStatus = "published" | "pending" | "hidden";
 
-export interface Anecdote {
+export interface Dedication {
   id: string;
   authorId: string;
   authorName: string;
   text: string;
   createdAt: number;
-  voteCount: number;
-  status: AnecdoteStatus;
+  status: DedicationStatus;
   demo?: boolean;
 }
 
@@ -81,13 +80,11 @@ export interface QuizLeaderboardEntry {
 
 export interface AppSettings {
   uploadsOpen: boolean;
-  anecdotesOpen: boolean;
-  votingOpen: boolean;
+  dedicationsOpen: boolean;
   quizOpen: boolean;
   maxPhotosPerGuest: number;
-  maxAnecdotesPerGuest: number;
-  maxVotesPerGuest: number;
-  anecdoteModeration: "post" | "pre";
+  maxDedicationsPerGuest: number;
+  dedicationModeration: "post" | "pre";
   quizSaveResults: boolean;
   quizRevealAnswers: boolean;
   quizShowLeaderboard: boolean;
@@ -95,8 +92,7 @@ export interface AppSettings {
 
 export interface GuestStats {
   photoCount: number;
-  anecdoteCount: number;
-  votesUsed: number;
+  dedicationCount: number;
 }
 
 export type AppMode = "demo" | "live";

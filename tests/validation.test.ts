@@ -5,7 +5,7 @@ import {
   LIMITS,
   displayName,
   sanitizeSettings,
-  validateAnecdote,
+  validateDedication,
   validateCaption,
   validateGuest,
   validateImageFile,
@@ -22,11 +22,11 @@ test("valida nombre y apellidos", () => {
   assert.equal(displayName("  Laura ", " García   Martín "), "Laura García Martín");
 });
 
-test("valida anécdotas", () => {
-  assert.match(validateAnecdote("   ") ?? "", /vacía/);
-  assert.match(validateAnecdote("corta") ?? "", /mínimo/);
-  assert.equal(validateAnecdote("Una anécdota suficientemente larga"), null);
-  assert.match(validateAnecdote("x".repeat(LIMITS.anecdoteMaxLength + 1)) ?? "", /Máximo/);
+test("valida dedicatorias", () => {
+  assert.match(validateDedication("   ") ?? "", /vacía/);
+  assert.match(validateDedication("hola") ?? "", /mínimo/);
+  assert.equal(validateDedication("¡Felicidades!"), null);
+  assert.match(validateDedication("x".repeat(LIMITS.dedicationMaxLength + 1)) ?? "", /Máximo/);
 });
 
 test("valida comentarios de fotos", () => {
@@ -55,12 +55,19 @@ test("valida preguntas del quiz", () => {
 });
 
 test("sanea los ajustes y respeta los rangos", () => {
-  const s = sanitizeSettings({ maxVotesPerGuest: 0, maxPhotosPerGuest: 30, uploadsOpen: "sí", anecdoteModeration: "pre", extra: 1 });
-  assert.equal(s.maxVotesPerGuest, DEFAULT_SETTINGS.maxVotesPerGuest);
+  const s = sanitizeSettings({
+    maxDedicationsPerGuest: 99,
+    maxPhotosPerGuest: 30,
+    uploadsOpen: "sí",
+    dedicationModeration: "pre",
+    maxVotesPerGuest: 3,
+    extra: 1,
+  });
+  assert.equal(s.maxDedicationsPerGuest, DEFAULT_SETTINGS.maxDedicationsPerGuest);
   assert.equal(s.maxPhotosPerGuest, 30);
   assert.equal(s.uploadsOpen, DEFAULT_SETTINGS.uploadsOpen);
-  assert.equal(s.anecdoteModeration, "pre");
-  assert.ok(!("extra" in s));
-  assert.equal(DEFAULT_SETTINGS.maxVotesPerGuest, 3);
+  assert.equal(s.dedicationModeration, "pre");
+  assert.ok(!("extra" in s) && !("maxVotesPerGuest" in s));
+  assert.equal(DEFAULT_SETTINGS.maxDedicationsPerGuest, 5);
   assert.equal(DEFAULT_SETTINGS.maxPhotosPerGuest, 20);
 });

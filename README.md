@@ -1,6 +1,6 @@
 # Nagore & Markel · web de la boda
 
-Web móvil para que unos 50 invitados compartan fotos, publiquen anécdotas, voten en un concurso y jueguen a un quiz sobre los novios. Sin cuentas ni contraseñas: cada invitado escribe su nombre y apellidos al entrar.
+Web móvil para que unos 50 invitados compartan fotos, firmen un libro de dedicatorias para los novios y jueguen a un quiz sobre ellos. Sin cuentas ni contraseñas: cada invitado escribe su nombre y apellidos al entrar.
 
 - **Funciona ya en modo demostración** (sin Firebase): los datos se guardan solo en el navegador y la web lo indica en cada pantalla.
 - **Modo real**: se activa al rellenar `.env.local` (Firebase + Cloudinary). Hasta entonces no se simula ninguna subida ni guardado en servidor.
@@ -22,7 +22,7 @@ npm run dev            # http://localhost:3000  (modo demostración si no hay .e
 | `npm run dev` | Servidor de desarrollo |
 | `npm run build` / `npm start` | Build de producción y servidor |
 | `npm run lint` · `npm run typecheck` | ESLint · TypeScript |
-| `npm test` | Pruebas unitarias (validación, ranking con empates, corrección del quiz, firma de Cloudinary) |
+| `npm test` | Pruebas unitarias (validación, clasificación del quiz con empates, corrección del quiz, firma de Cloudinary) |
 | `npm run test:e2e` | Prueba de humo en Chrome headless contra `BASE_URL` (por defecto `http://localhost:3000`) |
 | `npm run seed:quiz -- data/mis-preguntas.json [--replace]` | Importa preguntas del quiz a Firestore |
 
@@ -31,13 +31,12 @@ npm run dev            # http://localhost:3000  (modo demostración si no hay .e
 | Sección | Funcionalidad |
 |---|---|
 | Bienvenida | Nombre + apellidos validados, guardados en `localStorage`; identidad técnica anónima invisible |
-| Inicio | Título, saludo, collage de las últimas fotos, accesos al álbum, anécdotas, ranking y quiz |
+| Inicio | Título, saludo, collage de las últimas fotos, accesos al álbum, dedicatorias y quiz |
 | Álbum | Dos categorías, subida múltiple, comentario opcional, compresión en el navegador, progreso por foto, reintento, errores claros, galería en mosaico con carga progresiva y paginada, filtro «Mías», visor a pantalla completa con deslizamiento, borrar mis fotos |
-| Anécdotas | Publicar con validación y contador, orden por fecha o por votos, votar/retirar voto, borrar las propias, moderación opcional |
-| Ranking | Podio de oro, plata y bronce, empates con puesto compartido (1, 1, 3), actualización en tiempo real |
+| Dedicatorias | Libro de firmas: escribir unas palabras a los novios (validación y contador), firmadas con el nombre, más recientes primero, borrar las propias, moderación opcional, tiempo real. Sin votos ni ranking |
 | Quiz | Intro, instrucciones, 4 opciones, progreso, saltar entre preguntas, confirmación, resultado con % y mensaje, consulta posterior, clasificación opcional |
 | Perfil | Cambiar nombre, ver mis límites, explicación de la identidad |
-| Administración (`/admin`) | Ajustes del concurso, moderar anécdotas y fotos, crear/editar/borrar preguntas |
+| Administración (`/admin`) | Configuración, moderar dedicatorias y fotos, crear/editar/borrar preguntas |
 
 ## 3. Arquitectura
 
@@ -50,18 +49,18 @@ Sube la foto comprimida ──firma──▶    firma la subida, aplica límites
         └──────────── subida directa ─────────────────────────────────────▶   Cloudinary Free
 ```
 
-Principio clave: **el navegador nunca escribe en la base de datos**. Las reglas de Firestore niegan toda escritura de clientes. Publicar, votar, subir fotos y responder el quiz pasa por `/api/*`, donde el servidor verifica el token, toma el autor del perfil guardado (no del formulario), valida y aplica límites dentro de transacciones.
+Principio clave: **el navegador nunca escribe en la base de datos**. Las reglas de Firestore niegan toda escritura de clientes. Escribir dedicatorias, subir fotos y responder el quiz pasa por `/api/*`, donde el servidor verifica el token, toma el autor del perfil guardado (no del formulario), valida y aplica límites dentro de transacciones.
 
 ```
 src/
-  app/                    páginas (/, /album, /anecdotas, /ranking, /quiz, /perfil, /admin) y rutas /api
+  app/                    páginas (/, /album, /dedicatorias, /quiz, /perfil, /admin) y rutas /api
   components/             interfaz por sección + ui/ (feedback, iconos, decoración)
   lib/
     data/                 capa de datos: repository.ts (interfaz), firebase-repository.ts, demo-repository.ts
     firebase/client.ts    inicialización del SDK cliente y auth anónima
     image/compress.ts     redimensionado + compresión JPEG en el navegador
     validation.ts         reglas compartidas cliente/servidor
-    ranking.ts, quiz.ts   lógica pura (con pruebas)
+    ranking.ts, quiz.ts   lógica pura del quiz (con pruebas)
   server/                 solo servidor: firebase-admin, auth, cloudinary, helpers de datos
 firestore.rules · firestore.indexes.json · firebase.json
 scripts/seed-quiz.ts · scripts/e2e-smoke.mjs · data/quiz-questions.example.json
@@ -159,23 +158,22 @@ Vercel Hobby es solo para uso personal no comercial. Una boda entre amigos lo cu
 ## 7. Seguridad
 
 ### Identidad: qué garantiza y qué no
-- Cada navegador recibe un **usuario anónimo de Firebase** con un `uid` aleatorio y una sesión persistente. El `uid` lo emite Google en un token firmado que el servidor verifica, así que **nadie puede hacerse pasar por el `uid` de otro** ni modificar sus fotos, votos o resultados.
+- Cada navegador recibe un **usuario anónimo de Firebase** con un `uid` aleatorio y una sesión persistente. El `uid` lo emite Google en un token firmado que el servidor verifica, así que **nadie puede hacerse pasar por el `uid` de otro** ni modificar sus fotos, dedicatorias o resultados.
 - **El nombre no se verifica.** Cualquiera puede escribir «Laura García». La web no lo presenta como identidad verificada.
-- **Varios votos por persona:** alguien que abra otro navegador o borre los datos obtiene un `uid` nuevo, con 3 votos y un quiz nuevos. Sin una identidad verificada (email, SMS, lista de invitados con código) es imposible impedirlo del todo. Con 50 invitados conocidos, el riesgo es bajo y visible.
+- **Varios intentos por persona:** alguien que abra otro navegador o borre los datos obtiene un `uid` nuevo, con un quiz y un cupo de dedicatorias nuevos. Sin una identidad verificada (email, SMS, lista de invitados con código) es imposible impedirlo del todo. Con 50 invitados conocidos, el riesgo es bajo y visible.
 - Si un invitado borra los datos del navegador, pierde la «propiedad» de sus publicaciones: no podrá borrarlas él, pero sí un administrador.
 
 ### Reglas y controles en el servidor
 | Riesgo | Control |
 |---|---|
-| Borrar fotos o anécdotas ajenas | Solo vía `/api`, que exige ser el autor; los administradores se comprueban en el servidor |
-| Inflar votos con JavaScript | Un documento de voto por par `anécdota_votante` y contador actualizado en una **transacción** del servidor. No se puede votar la propia anécdota. Máximo 3 votos por invitado (configurable) |
+| Borrar fotos o dedicatorias ajenas | Solo vía `/api`, que exige ser el autor; los administradores se comprueban en el servidor |
 | Ver las respuestas del quiz | `quizQuestions` es ilegible para el cliente; la API entrega las preguntas sin la solución y corrige en el servidor. Un único intento si se guardan resultados |
 | Cambiar resultados del quiz | Solo los escribe el servidor; `create` falla si ya existe |
 | Subir archivos enormes o vídeos | Navegador: tipo y ≤ 5 MB, compresión a ~300–600 KB. Servidor: firma de Cloudinary limitada a `jpg,png,webp`, `public_id` único dentro de la carpeta del usuario y sin sobrescribir. Antes de registrar la foto, el servidor comprueba el peso real (≤ `MAX_STORED_PHOTO_KB`) y borra la que no cumple |
 | Superar el límite de fotos manipulando el formulario | Contadores por invitado en el servidor (20 fotos y 10 firmas extra para reintentos), tope global `MAX_TOTAL_PHOTOS` |
-| Escrituras ilimitadas | Límites por invitado (fotos, anécdotas, votos), 15 s entre anécdotas, 5 s entre cambios de nombre |
+| Escrituras ilimitadas | Límites por invitado (fotos, dedicatorias), 15 s entre dedicatorias, 5 s entre cambios de nombre |
 | Acceso a la administración | Google + email verificado + lista `ADMIN_EMAILS`, comprobado en cada petición |
-| Reglas abiertas | `firestore.rules` deniega por defecto. Los clientes solo leen fotos visibles, anécdotas publicadas, sus propios votos, perfil y resultado |
+| Reglas abiertas | `firestore.rules` deniega por defecto. Los clientes solo leen fotos visibles, dedicatorias publicadas (y las propias pendientes), su perfil y su resultado |
 
 Cabeceras: `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` y `noindex` para que los buscadores no indexen la web.
 
@@ -212,7 +210,7 @@ Supuestos: 50 invitados; foto comprimida de 400 KB de media; miniatura ~50 KB; v
 
 Lectura de la tabla:
 - **500–1.000 fotos:** muy dentro de los planes gratuitos.
-- **2.000 fotos:** cerca del límite de Cloudinary si todos miran todo, y las lecturas de Firestore podrían rozar 50.000 en un día muy intenso. Medidas ya aplicadas: galería paginada de 24 en 24 sin tiempo real, caché de 60 s de la primera página, una única suscripción compartida para anécdotas y ranking, caché persistente de Firestore en el navegador y `MAX_TOTAL_PHOTOS=2500`. Si hiciera falta: bajar `MAX_TOTAL_PHOTOS` o el número de fotos por invitado desde `/admin`.
+- **2.000 fotos:** cerca del límite de Cloudinary si todos miran todo, y las lecturas de Firestore podrían rozar 50.000 en un día muy intenso. Medidas ya aplicadas: galería paginada de 24 en 24 sin tiempo real, caché de 60 s de la primera página, una única suscripción compartida para las dedicatorias, caché persistente de Firestore en el navegador y `MAX_TOTAL_PHOTOS=2500`. Si hiciera falta: bajar `MAX_TOTAL_PHOTOS` o el número de fotos por invitado desde `/admin`.
 - Las lecturas de Firestore dependen mucho del comportamiento real, que no se puede predecir con precisión. Consulta el uso en Firebase → Uso y facturación durante la boda.
 - **Vercel Image Optimization no se usa** (tiene solo 5.000 transformaciones/mes en Hobby); las miniaturas las genera Cloudinary.
 
@@ -227,19 +225,17 @@ Clasificación pedida:
 - Fecha real de la boda: no se muestra ni hay cuenta atrás hasta conocerla.
 - Preguntas definitivas del quiz.
 - Quiz: ¿guardar resultados?, ¿mostrar la corrección?, ¿publicar la clasificación? Ahora: guardar sí, corrección sí, clasificación no. Todo se cambia en `/admin`.
-- Moderación de anécdotas: posterior (por defecto) o previa.
+- Moderación de dedicatorias: posterior (por defecto) o previa.
 - Si añadir un «código de la boda» para frenar accesos de fuera.
-- Cuándo cerrar las votaciones y anunciar el ganador.
 - Cuándo descargar y borrar las fotos.
 
 ## 10. Limitaciones conocidas
 
-- Identidad no verificada (ver §7). El voto y el quiz son justos entre personas de buena fe, no infalibles.
-- El álbum no se actualiza solo: hay botón «Actualizar» y se refresca tras subir. Es una decisión de coste. Anécdotas y ranking sí son en tiempo real.
+- Identidad no verificada (ver §7). El quiz es justo entre personas de buena fe, no infalibles.
+- El álbum no se actualiza solo: hay botón «Actualizar» y se refresca tras subir. Es una decisión de coste. Las dedicatorias sí son en tiempo real.
 - El comentario se aplica a todas las fotos de una misma tanda.
 - HEIC: el navegador debe poder decodificarlo. Safari y la galería del iPhone lo convierten solos; si no, se muestra un error claro.
 - En modo demostración las fotos subidas viven solo en memoria y desaparecen al recargar.
-- Al ocultar o borrar una anécdota se devuelven sus votos a quienes la votaron. Si se vuelve a publicar, empieza en 0.
 - Las respuestas correctas reveladas a un invitado podrían compartirse con otro antes de que juegue. Si se quiere competir en serio, desactiva «Mostrar respuestas correctas» hasta el final.
 - El inicio de sesión de administración vincula la cuenta de Google al usuario anónimo de ese navegador.
 
@@ -248,8 +244,7 @@ Clasificación pedida:
 `npm run test:live` (con `next start` en marcha y `BASE_URL`) simula dos invitados contra Firebase y Cloudinary reales y lo borra todo al terminar. Pasa las 31 comprobaciones; resultado del 28/10/2026:
 
 - Registro y validación del nombre.
-- Anécdotas: validación, publicación y límite de frecuencia.
-- Votos: no votarse a uno mismo, no votar dos veces, retirar el voto, contador correcto y voto secreto.
+- Dedicatorias: validación, publicación, límite de frecuencia, lectura por otros invitados y moderación cerrada a invitados.
 - Nadie puede leer el perfil de otro ni borrar lo que no es suyo.
 - El quiz no envía las respuestas al navegador.
 - La administración está cerrada para invitados.

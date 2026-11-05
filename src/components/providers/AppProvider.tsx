@@ -49,7 +49,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<GuestProfile | null>(null);
   const [uid, setUid] = useState<string | null>(null);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
-  const [stats, setStats] = useState<GuestStats>({ photoCount: 0, anecdoteCount: 0, votesUsed: 0 });
+  const [stats, setStats] = useState<GuestStats>({ photoCount: 0, dedicationCount: 0 });
   const [capabilities, setCapabilities] = useState<Capabilities>({ server: false, uploads: false });
   const [toasts, setToasts] = useState<Toast[]>([]);
   const toastId = useRef(0);

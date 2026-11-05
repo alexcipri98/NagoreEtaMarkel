@@ -38,6 +38,11 @@ export const QuoteIcon = (p: IconProps) => (
     <path d="M5 18c2.5-1 4-3.2 4-6V7H4v5h3M15 18c2.5-1 4-3.2 4-6V7h-5v5h3" />
   </Icon>
 );
+export const PenIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16zM13.5 6.5l4 4" />
+  </Icon>
+);
 export const TrophyIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.5 4.5 3.7 4.8M16 6h3.5c0 3-1.5 4.5-3.7 4.8M12 13v4M8.5 20h7M10 17h4" />

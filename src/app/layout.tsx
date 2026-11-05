@@ -18,7 +18,7 @@ const dmSans = DM_Sans({
 
 export const metadata: Metadata = {
   title: "Nagore & Markel",
-  description: "Fotos, anécdotas y un quiz para celebrar juntos la boda de Nagore y Markel.",
+  description: "Fotos, dedicatorias y un quiz para celebrar juntos la boda de Nagore y Markel.",
   robots: { index: false, follow: false },
 };
 

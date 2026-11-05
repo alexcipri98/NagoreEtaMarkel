@@ -9,14 +9,13 @@ export function ProfileView() {
   const { profile, saveProfile, toast, stats, settings, mode, capabilities } = useApp();
   const items = [
     ["Fotos compartidas", `${stats.photoCount} / ${settings.maxPhotosPerGuest}`],
-    ["Anécdotas", `${stats.anecdoteCount} / ${settings.maxAnecdotesPerGuest}`],
-    ["Votos usados", `${stats.votesUsed} / ${settings.maxVotesPerGuest}`],
+    ["Dedicatorias", `${stats.dedicationCount} / ${settings.maxDedicationsPerGuest}`],
   ];
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageHeader eyebrow="Tu perfil" title="Así te verán los demás" text="Tu nombre aparecerá en las fotos y anécdotas que publiques a partir de ahora." />
-      <div className="grid grid-cols-3 gap-3 animate-fade-up">
+      <PageHeader eyebrow="Tu perfil" title="Así te verán los demás" text="Tu nombre aparecerá en las fotos y dedicatorias que publiques a partir de ahora." />
+      <div className="grid grid-cols-2 gap-3 animate-fade-up">
         {items.map(([label, value]) => (
           <div key={label} className="card px-3 py-4 text-center">
             <p className="font-serif text-2xl">{value}</p>
@@ -42,7 +41,7 @@ export function ProfileView() {
         <h2 className="font-serif text-xl text-ink">Sobre tu identidad</h2>
         <p>
           No usamos contraseñas. Tu nombre se guarda en este navegador y, por debajo, la web te asigna un identificador
-          anónimo para saber qué fotos, anécdotas y votos son tuyos.
+          anónimo para saber qué fotos y dedicatorias son tuyas.
         </p>
         <p>
           Si borras los datos del navegador o entras desde otro móvil, tendrás que volver a identificarte y la web te verá

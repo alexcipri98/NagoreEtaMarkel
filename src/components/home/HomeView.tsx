@@ -6,22 +6,15 @@ import { repository } from "@/lib/data";
 import type { Photo } from "@/lib/types";
 import { useApp } from "../providers/AppProvider";
 import { FloralDivider, Sprig } from "../ui/Decor";
-import { CameraIcon, ChevronIcon, QuoteIcon, SparkIcon, TrophyIcon } from "../ui/Icons";
+import { CameraIcon, ChevronIcon, PenIcon, SparkIcon } from "../ui/Icons";
 
 const SECTIONS = [
   {
-    href: "/anecdotas",
-    icon: QuoteIcon,
-    title: "Anécdotas",
-    text: "Esa historia que solo tú conoces. Tierna, épica o un poco vergonzosa.",
+    href: "/dedicatorias",
+    icon: PenIcon,
+    title: "Dedicatorias",
+    text: "Deja unas palabras, un deseo o un recuerdo para los novios en su libro de firmas.",
     tint: "bg-blush/40 text-clay",
-  },
-  {
-    href: "/ranking",
-    icon: TrophyIcon,
-    title: "Ranking",
-    text: "Vota tus anécdotas favoritas y descubre cuál se lleva el oro.",
-    tint: "bg-gold/15 text-gold",
   },
   {
     href: "/quiz",
@@ -112,7 +105,7 @@ export function HomeView() {
           </div>
         </Link>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           {SECTIONS.map(({ href, icon: Icon, title, text, tint }, i) => (
             <Link
               key={href}
@@ -138,7 +131,7 @@ export function HomeView() {
         <ol className="mx-auto mt-5 grid max-w-3xl gap-5 text-left sm:grid-cols-3">
           {[
             ["Comparte", "Sube fotos de hoy o de antes, con un comentario si te apetece."],
-            ["Cuenta", "Escribe una anécdota con los novios y vota tus favoritas."],
+            ["Escribe", "Firma el libro de dedicatorias con unas palabras para los novios."],
             ["Compite", "Juega al quiz y presume (con moderación) de resultado."],
           ].map(([title, text], i) => (
             <li key={title} className="flex gap-3">

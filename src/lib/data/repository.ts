@@ -1,7 +1,7 @@
 import type {
-  Anecdote,
   AppMode,
   AppSettings,
+  Dedication,
   GuestProfile,
   GuestStats,
   Photo,
@@ -56,12 +56,9 @@ export interface DataRepository {
   listPhotos(query: PhotoQuery, uid: string, options?: { cursor?: unknown; fresh?: boolean }): Promise<PhotoPage>;
   uploadPhoto(input: PhotoUpload, onProgress: (fraction: number) => void): Promise<Photo>;
   deletePhoto(id: string): Promise<void>;
-  subscribeAnecdotes(uid: string, cb: (anecdotes: Anecdote[]) => void, onError?: ErrorHandler): Unsubscribe;
-  createAnecdote(text: string): Promise<Anecdote>;
-  deleteAnecdote(id: string): Promise<void>;
-  subscribeMyVotes(uid: string, cb: (anecdoteIds: Set<string>) => void, onError?: ErrorHandler): Unsubscribe;
-  vote(anecdoteId: string): Promise<void>;
-  unvote(anecdoteId: string): Promise<void>;
+  subscribeDedications(uid: string, cb: (dedications: Dedication[]) => void, onError?: ErrorHandler): Unsubscribe;
+  createDedication(text: string): Promise<Dedication>;
+  deleteDedication(id: string): Promise<void>;
   getQuiz(): Promise<QuizData>;
   submitQuiz(answers: QuizAnswers): Promise<QuizResult>;
   getQuizLeaderboard(): Promise<QuizLeaderboardEntry[]>;

@@ -1,4 +1,4 @@
-import type { Anecdote, Photo, QuizQuestion } from "../types";
+import type { Dedication, Photo, QuizQuestion } from "../types";
 
 const palettes = [
   ["#DDE3D3", "#8A9A7B"],
@@ -53,34 +53,22 @@ export const samplePhotos: Photo[] = sizes.map(([w, h], i) => {
   };
 });
 
-export const sampleAnecdotes: Anecdote[] = [
+export const sampleDedications: Dedication[] = [
   {
-    id: "sample-a1",
+    id: "sample-d1",
     authorId: "sample-1",
     authorName: "Invitado de ejemplo",
-    text: "Texto de ejemplo. Aquí aparecerán las anécdotas divertidas, tiernas o vergonzosas que compartan los invitados sobre Nagore y Markel.",
+    text: "Texto de ejemplo. Aquí aparecerán las dedicatorias, deseos y palabras que los invitados escriban para Nagore y Markel.",
     createdAt: Date.UTC(2024, 0, 1, 12),
-    voteCount: 4,
     status: "published",
     demo: true,
   },
   {
-    id: "sample-a2",
+    id: "sample-d2",
     authorId: "sample-2",
     authorName: "Invitada de ejemplo",
-    text: "Otra anécdota de ejemplo para que veas cómo funcionan los votos y el ranking. Las historias reales las escribiréis vosotros.",
+    text: "Otra dedicatoria de ejemplo para que veas cómo quedan. Las de verdad las escribiréis vosotros.",
     createdAt: Date.UTC(2024, 0, 1, 11),
-    voteCount: 4,
-    status: "published",
-    demo: true,
-  },
-  {
-    id: "sample-a3",
-    authorId: "sample-3",
-    authorName: "Invitado de ejemplo",
-    text: "Una tercera anécdota ficticia. Pulsa el corazón para votarla y observa cómo cambia la clasificación.",
-    createdAt: Date.UTC(2024, 0, 1, 10),
-    voteCount: 1,
     status: "published",
     demo: true,
   },
@@ -122,10 +110,10 @@ export const sampleQuestions: QuizQuestion[] = [
   },
   {
     id: "demo-4",
-    text: "[Ejemplo] ¿Cuántas veces puedes votar tu propia anécdota?",
-    options: ["Ninguna", "Una", "Tres", "Las que quiera"],
+    text: "[Ejemplo] ¿Dónde puedes dejar unas palabras a los novios?",
+    options: ["En Dedicatorias", "En el quiz", "En tu perfil", "En ningún sitio"],
     correctIndex: 0,
-    explanation: "No se puede votar una anécdota propia.",
+    explanation: "La sección Dedicatorias es el libro de firmas de la boda.",
     category: "Demostración",
     order: 4,
     active: true,

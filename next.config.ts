@@ -18,9 +18,15 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/", destination: BASE_PATH, basePath: false, permanent: false },
-      ...["album", "anecdotas", "ranking", "quiz", "perfil", "admin"].map((page) => ({
+      ...["album", "dedicatorias", "quiz", "perfil", "admin"].map((page) => ({
         source: `/${page}`,
         destination: `${BASE_PATH}/${page}`,
+        basePath: false as const,
+        permanent: false,
+      })),
+      ...["/anecdotas", "/ranking", `${BASE_PATH}/anecdotas`, `${BASE_PATH}/ranking`].map((source) => ({
+        source,
+        destination: `${BASE_PATH}/dedicatorias`,
         basePath: false as const,
         permanent: false,
       })),

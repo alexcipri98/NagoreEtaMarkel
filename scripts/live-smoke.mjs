@@ -21,7 +21,7 @@ initializeApp({
 });
 const db = getFirestore();
 const results = [];
-const created = { users: [], anecdotes: [], photos: [] };
+const created = { users: [], dedications: [], photos: [] };
 
 function check(name, ok, detail = "") {
   results.push(`${ok ? "✔" : "✖"} ${name}${detail ? ` — ${detail}` : ""}`);
@@ -68,33 +68,24 @@ try {
   r = await call(B, "POST", "/api/guest", { firstName: "<b>", lastName: "x" });
   check("Rechaza nombre no válido", r.status === 400, r.data.error);
 
-  r = await call(A, "POST", "/api/anecdotes", { text: "  " });
-  check("Rechaza anécdota vacía", r.status === 400, r.data.error);
-  r = await call(A, "POST", "/api/anecdotes", { text: "Anécdota de prueba automática, se borrará enseguida." });
-  const anecdoteId = r.data.id;
-  if (anecdoteId) created.anecdotes.push(anecdoteId);
-  check("Publicar anécdota", r.status === 200 && r.data.status === "published" && r.data.authorName === "Prueba Automática Uno");
-  r = await call(A, "POST", "/api/anecdotes", { text: "Segunda anécdota demasiado rápida para pasar." });
-  check("Límite de frecuencia entre anécdotas", r.status === 429, r.data.error);
-
-  r = await call(A, "POST", `/api/anecdotes/${anecdoteId}/vote`);
-  check("No se puede votar la propia anécdota", r.status === 403, r.data.error);
-  r = await call(B, "POST", `/api/anecdotes/${anecdoteId}/vote`);
-  check("B vota la anécdota de A", r.status === 200 && r.data.votesUsed === 1);
-  r = await call(B, "POST", `/api/anecdotes/${anecdoteId}/vote`);
-  check("Votar dos veces no suma dos votos", r.status === 200 && r.data.votesUsed === 1);
-  let doc = await readDoc(B, `anecdotes/${anecdoteId}`);
-  check("Contador de votos = 1 (leído desde Firestore)", doc.data.fields?.voteCount?.integerValue === "1");
-  r = await call(B, "DELETE", `/api/anecdotes/${anecdoteId}/vote`);
-  doc = await readDoc(B, `anecdotes/${anecdoteId}`);
-  check("Retirar voto", r.status === 200 && doc.data.fields?.voteCount?.integerValue === "0");
-  await call(B, "POST", `/api/anecdotes/${anecdoteId}/vote`);
-  doc = await readDoc(A, `anecdoteVotes/${anecdoteId}_${B.uid}`);
-  check("El voto de B es secreto para A", doc.status === 403);
+  r = await call(A, "POST", "/api/dedications", { text: "  " });
+  check("Rechaza dedicatoria vacía", r.status === 400, r.data.error);
+  r = await call(A, "POST", "/api/dedications", { text: "Dedicatoria de prueba automática, se borrará enseguida." });
+  const dedicationId = r.data.id;
+  if (dedicationId) created.dedications.push(dedicationId);
+  check("Publicar dedicatoria", r.status === 200 && r.data.status === "published" && r.data.authorName === "Prueba Automática Uno");
+  r = await call(A, "POST", "/api/dedications", { text: "Segunda dedicatoria demasiado rápida para pasar." });
+  check("Límite de frecuencia entre dedicatorias", r.status === 429, r.data.error);
+  let doc = await readDoc(B, `dedications/${dedicationId}`);
+  check("B puede leer la dedicatoria publicada de A", doc.status === 200 && !("voteCount" in (doc.data.fields ?? {})));
+  r = await call(B, "POST", `/api/dedications/${dedicationId}/vote`);
+  check("Ya no existen los votos", r.status === 404 || r.status === 405, `HTTP ${r.status}`);
   doc = await readDoc(B, `guests/${A.uid}`);
   check("B no puede leer el perfil de A", doc.status === 403);
-  r = await call(B, "DELETE", `/api/anecdotes/${anecdoteId}`);
-  check("B no puede borrar la anécdota de A", r.status === 403, r.data.error);
+  r = await call(B, "DELETE", `/api/dedications/${dedicationId}`);
+  check("B no puede borrar la dedicatoria de A", r.status === 403, r.data.error);
+  r = await call(A, "PATCH", `/api/admin/dedications/${dedicationId}`, { status: "hidden" });
+  check("Invitado no puede moderar dedicatorias", r.status === 403);
 
   r = await call(A, "GET", "/api/quiz");
   check("Quiz responde sin desvelar respuestas", r.status === 200 && r.data.questions.every((q) => !("correctIndex" in q)), `${r.data.questions?.length ?? 0} preguntas`);
@@ -173,26 +164,22 @@ try {
     check("Contador de fotos devuelto", gone === 0);
   }
 
-  r = await call(A, "DELETE", `/api/anecdotes/${anecdoteId}`);
-  if (r.status === 200) created.anecdotes.pop();
-  const bGuest = await db.collection("guests").doc(B.uid).get();
-  check("Borrar anécdota devuelve el voto a B", r.status === 200 && bGuest.get("votesUsed") === 0);
+  r = await call(A, "DELETE", `/api/dedications/${dedicationId}`);
+  if (r.status === 200) created.dedications.pop();
+  const aGuest = await db.collection("guests").doc(A.uid).get();
+  check("A borra su dedicatoria y se descuenta", r.status === 200 && aGuest.get("dedicationCount") === 0);
 } catch (error) {
   check("Error inesperado", false, error.message);
 } finally {
-  for (const id of created.anecdotes) await db.collection("anecdotes").doc(id).delete();
+  for (const id of created.dedications) await db.collection("dedications").doc(id).delete();
   for (const id of created.photos) await db.collection("photos").doc(id).delete();
   for (const id of created.questions ?? []) await db.collection("quizQuestions").doc(id).delete();
   for (const uid of created.users) await db.collection("quizResults").doc(uid).delete();
-  for (const uid of created.users) {
-    await db.collection("guests").doc(uid).delete();
-    const votes = await db.collection("anecdoteVotes").where("voterId", "==", uid).get();
-    for (const v of votes.docs) await v.ref.delete();
-  }
+  for (const uid of created.users) await db.collection("guests").doc(uid).delete();
   const stats = db.collection("config").doc("stats");
   if (((await stats.get()).get("photoCount") ?? 0) <= 0) await stats.delete();
   if (created.users.length) await getAuth().deleteUsers(created.users);
   console.log(results.join("\n"));
-  console.log("\nLimpieza: invitados, votos, anécdotas, fotos y usuarios de prueba eliminados.");
+  console.log("\nLimpieza: invitados, dedicatorias, fotos y usuarios de prueba eliminados.");
 }
 process.exit(results.some((r) => r.startsWith("✖")) ? 1 : 0);

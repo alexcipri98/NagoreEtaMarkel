@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/server/auth";
-import { retireAnecdote } from "@/server/data";
+import { updateDedication } from "@/server/data";
 import { adminDb } from "@/server/firebase-admin";
 import { HttpError, readJson, route } from "@/server/http";
 
@@ -9,13 +9,12 @@ export const PATCH = route<Ctx>(async (request, { params }) => {
   await requireAdmin(request);
   const { id } = await params;
   const { status } = await readJson(request);
-  if (status === "hidden") return retireAnecdote(adminDb(), id, "hide");
-  if (status === "published" || status === "pending") return retireAnecdote(adminDb(), id, { status });
-  throw new HttpError(400, "Estado no válido.");
+  if (status !== "published" && status !== "pending" && status !== "hidden") throw new HttpError(400, "Estado no válido.");
+  await updateDedication(adminDb(), id, { status });
 });
 
 export const DELETE = route<Ctx>(async (request, { params }) => {
   await requireAdmin(request);
   const { id } = await params;
-  await retireAnecdote(adminDb(), id, "delete");
+  await updateDedication(adminDb(), id, "delete");
 });

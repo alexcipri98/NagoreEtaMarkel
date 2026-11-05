@@ -6,14 +6,13 @@ import type { ReactNode } from "react";
 import { useApp } from "../providers/AppProvider";
 import { Monogram } from "../ui/Decor";
 import { ErrorNotice, Spinner, Toasts } from "../ui/Feedback";
-import { CameraIcon, HomeIcon, QuoteIcon, SparkIcon, TrophyIcon, UserIcon } from "../ui/Icons";
+import { CameraIcon, HomeIcon, PenIcon, SparkIcon, UserIcon } from "../ui/Icons";
 import { WelcomeGate } from "./WelcomeGate";
 
 const NAV = [
   { href: "/", label: "Inicio", icon: HomeIcon },
   { href: "/album", label: "Álbum", icon: CameraIcon },
-  { href: "/anecdotas", label: "Anécdotas", icon: QuoteIcon },
-  { href: "/ranking", label: "Ranking", icon: TrophyIcon },
+  { href: "/dedicatorias", label: "Dedicatorias", icon: PenIcon },
   { href: "/quiz", label: "Quiz", icon: SparkIcon },
 ] as const;
 
@@ -96,7 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-label="Navegación principal"
           className="fixed inset-x-0 bottom-0 z-40 border-t border-sand/70 bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
         >
-          <ul className="mx-auto grid max-w-md grid-cols-5">
+          <ul className="mx-auto grid max-w-md grid-cols-4">
             {NAV.map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href);
               return (

@@ -143,8 +143,7 @@ await step("La identidad persiste al recargar", async () => {
 await step("Navegación inferior", async () => {
   for (const [label, text] of [
     ["Álbum", "Lo que vimos"],
-    ["Anécdotas", "Lo que no sale"],
-    ["Ranking", "El podio"],
+    ["Dedicatorias", "Palabras para los novios"],
     ["Quiz", LIVE ? "Las preguntas están en camino" : "Cuánto sabes"],
     ["Inicio", "Hola, Laura"],
   ]) {
@@ -157,8 +156,7 @@ if (LIVE) {
 await step("Secciones en modo real sin errores", async () => {
   for (const [path, text] of [
     ["/album", "Lo que vimos"],
-    ["/anecdotas", "Silencio sospechoso"],
-    ["/ranking", "Aún no hay votos"],
+    ["/dedicatorias", "Palabras para los novios"],
     ["/quiz", "Las preguntas están en camino"],
     ["/perfil", "conectado; subidas de fotos activas"],
     ["/admin", "Entrar con Google"],
@@ -172,41 +170,32 @@ await step("Secciones en modo real sin errores", async () => {
 });
 
 } else {
-await step("Publicar anécdota (validación + éxito)", async () => {
-  await go("/anecdotas");
-  await waitText("Cuéntanos una");
-  await type("#anecdote", "corta");
-  await clickText("Publicar anécdota");
-  await waitText("mínimo 10");
-  await type("#anecdote", "Esta es una anécdota de prueba automática para comprobar el flujo.");
-  await clickText("Publicar anécdota");
-  await waitText("Anécdota publicada");
+await step("Escribir dedicatoria (validación + éxito)", async () => {
+  await go("/dedicatorias");
+  await waitText("Escribe tu dedicatoria");
+  await type("#dedication", "hola");
+  await clickText("Firmar dedicatoria");
+  await waitText("mínimo 5");
+  await type("#dedication", "Que seáis muy felices. Dedicatoria de prueba automática.");
+  await clickText("Firmar dedicatoria");
+  await waitText("Tu dedicatoria ya está en el libro");
   await waitText("Laura García Martín (tú)");
+  const leftovers = await evaluate(`document.body.innerText.match(/votos?|ranking|podio/i)?.[0] ?? ""`);
+  if (leftovers) throw new Error(`Queda texto de votos/ranking: ${leftovers}`);
+  await shot("03-dedicatorias");
 });
 
-await step("No se puede votar la propia anécdota", async () => {
-  const disabled = await evaluate(
-    `[...document.querySelectorAll("article")].find((a) => a.innerText.includes("(tú)")).querySelector("button[aria-pressed]").disabled`,
-  );
-  if (!disabled) throw new Error("El botón de voto propio está habilitado");
+await step("Borrar la dedicatoria propia", async () => {
+  await clickText("", '[aria-label="Borrar mi dedicatoria"]');
+  await clickText("Sí, borrar", "dialog button");
+  await waitText("Dedicatoria borrada");
 });
 
-await step("Votar y límite de 3 votos", async () => {
-  for (let i = 0; i < 3; i++) {
-    await evaluate(`[...document.querySelectorAll("button[aria-pressed='false']")].find((b) => !b.disabled).click()`);
-    await waitText(`Te quedan ${2 - i} de 3`);
-  }
-  await shot("03-anecdotas");
-  await evaluate(`document.querySelector("button[aria-pressed='true']").click()`);
-  await waitText("Voto retirado");
-  await waitText("Te quedan 1 de 3");
-});
-
-await step("Ranking con podio", async () => {
+await step("Las rutas antiguas llevan a Dedicatorias", async () => {
   await go("/ranking");
-  await waitText("Oro");
-  await sleep(700);
-  await shot("04-ranking");
+  await waitText("Palabras para los novios");
+  await go("/anecdotas");
+  await waitText("Palabras para los novios");
 });
 
 await step("Quiz completo", async () => {
@@ -296,9 +285,9 @@ await step("Escritorio", async () => {
   await go("/album");
   await sleep(700);
   await shot("13-escritorio-album");
-  await go("/ranking");
+  await go("/dedicatorias");
   await sleep(700);
-  await shot("14-escritorio-ranking");
+  await shot("14-escritorio-dedicatorias");
 });
 
 console.log(steps.join("\n"));

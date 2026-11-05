@@ -1,14 +1,13 @@
 import "server-only";
 import { FieldValue, type Firestore, type Transaction } from "firebase-admin/firestore";
-import type { Anecdote, AppSettings, Photo, QuizQuestion } from "@/lib/types";
+import type { AppSettings, Dedication, Photo, QuizQuestion } from "@/lib/types";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "@/lib/validation";
 import { HttpError } from "./http";
 
 export const COL = {
   guests: "guests",
   photos: "photos",
-  anecdotes: "anecdotes",
-  votes: "anecdoteVotes",
+  dedications: "dedications",
   questions: "quizQuestions",
   results: "quizResults",
   config: "config",
@@ -17,7 +16,7 @@ export const COL = {
 export const MAX_TOTAL_PHOTOS = Number(process.env.MAX_TOTAL_PHOTOS) || 2500;
 export const MAX_STORED_PHOTO_BYTES = (Number(process.env.MAX_STORED_PHOTO_KB) || 1500) * 1024;
 export const SIGNATURE_RETRY_ALLOWANCE = 10;
-export const ANECDOTE_MIN_INTERVAL_MS = 15_000;
+export const DEDICATION_MIN_INTERVAL_MS = 15_000;
 
 export const settingsRef = (db: Firestore) => db.collection(COL.config).doc("app");
 export const statsRef = (db: Firestore) => db.collection(COL.config).doc("stats");
@@ -67,10 +66,9 @@ export function clearQuestionsCache() {
 export interface GuestDoc {
   displayName: string;
   photoCount: number;
-  anecdoteCount: number;
-  votesUsed: number;
+  dedicationCount: number;
   signedCount: number;
-  lastAnecdoteAt: number;
+  lastDedicationAt: number;
 }
 
 export async function getGuestInTx(tx: Transaction, db: Firestore, uid: string): Promise<GuestDoc> {
@@ -80,10 +78,9 @@ export async function getGuestInTx(tx: Transaction, db: Firestore, uid: string):
   return {
     displayName: String(g.displayName ?? "Invitado"),
     photoCount: Math.max(0, Number(g.photoCount ?? 0)),
-    anecdoteCount: Math.max(0, Number(g.anecdoteCount ?? 0)),
-    votesUsed: Math.max(0, Number(g.votesUsed ?? 0)),
+    dedicationCount: Math.max(0, Number(g.dedicationCount ?? 0)),
     signedCount: Math.max(0, Number(g.signedCount ?? 0)),
-    lastAnecdoteAt: toMillis(g.lastAnecdoteAt),
+    lastDedicationAt: toMillis(g.lastDedicationAt),
   };
 }
 
@@ -92,15 +89,14 @@ export function toMillis(value: unknown): number {
   return typeof value === "number" ? value : 0;
 }
 
-export function serializeAnecdote(id: string, a: FirebaseFirestore.DocumentData): Anecdote {
+export function serializeDedication(id: string, d: FirebaseFirestore.DocumentData): Dedication {
   return {
     id,
-    authorId: String(a.authorId),
-    authorName: String(a.authorName),
-    text: String(a.text),
-    createdAt: toMillis(a.createdAt),
-    voteCount: Math.max(0, Number(a.voteCount ?? 0)),
-    status: a.status,
+    authorId: String(d.authorId),
+    authorName: String(d.authorName),
+    text: String(d.text),
+    createdAt: toMillis(d.createdAt),
+    status: d.status,
   };
 }
 
@@ -122,32 +118,23 @@ export function serializePhoto(id: string, p: FirebaseFirestore.DocumentData): P
   };
 }
 
-export async function retireAnecdote(
+export async function updateDedication(
   db: Firestore,
-  anecdoteId: string,
-  action: "hide" | "delete" | { status: "published" | "pending" },
+  dedicationId: string,
+  action: "delete" | { status: Dedication["status"] },
   requireAuthor?: string,
 ) {
   await db.runTransaction(async (tx) => {
-    const ref = db.collection(COL.anecdotes).doc(anecdoteId);
+    const ref = db.collection(COL.dedications).doc(dedicationId);
     const snap = await tx.get(ref);
-    if (!snap.exists) throw new HttpError(404, "Esa anécdota ya no existe.");
+    if (!snap.exists) throw new HttpError(404, "Esa dedicatoria ya no existe.");
     const data = snap.data()!;
-    if (requireAuthor && data.authorId !== requireAuthor) throw new HttpError(403, "Solo puedes borrar tus propias anécdotas.");
-    if (typeof action === "object") {
-      tx.update(ref, { status: action.status });
-      return;
-    }
-    const votes = await tx.get(db.collection(COL.votes).where("anecdoteId", "==", anecdoteId));
-    for (const vote of votes.docs) {
-      tx.delete(vote.ref);
-      tx.set(db.collection(COL.guests).doc(vote.data().voterId), { votesUsed: FieldValue.increment(-1) }, { merge: true });
-    }
+    if (requireAuthor && data.authorId !== requireAuthor) throw new HttpError(403, "Solo puedes borrar tus propias dedicatorias.");
     if (action === "delete") {
       tx.delete(ref);
-      tx.set(db.collection(COL.guests).doc(data.authorId), { anecdoteCount: FieldValue.increment(-1) }, { merge: true });
+      tx.set(db.collection(COL.guests).doc(data.authorId), { dedicationCount: FieldValue.increment(-1) }, { merge: true });
     } else {
-      tx.update(ref, { status: "hidden", voteCount: 0 });
+      tx.update(ref, { status: action.status });
     }
   });
 }

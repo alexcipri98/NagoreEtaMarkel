@@ -12,20 +12,18 @@ export const LIMITS = {
   maxFilesPerBatch: 10,
   nameMaxLength: 40,
   captionMaxLength: 200,
-  anecdoteMinLength: 10,
-  anecdoteMaxLength: envNumber(process.env.NEXT_PUBLIC_ANECDOTE_MAX_LENGTH, 600),
+  dedicationMinLength: 5,
+  dedicationMaxLength: envNumber(process.env.NEXT_PUBLIC_DEDICATION_MAX_LENGTH, 800),
   quizOptions: 4,
 };
 
 export const DEFAULT_SETTINGS: AppSettings = {
   uploadsOpen: true,
-  anecdotesOpen: true,
-  votingOpen: true,
+  dedicationsOpen: true,
   quizOpen: true,
   maxPhotosPerGuest: envNumber(process.env.NEXT_PUBLIC_MAX_PHOTOS_PER_GUEST, 20),
-  maxAnecdotesPerGuest: 10,
-  maxVotesPerGuest: 3,
-  anecdoteModeration: "post",
+  maxDedicationsPerGuest: 5,
+  dedicationModeration: "post",
   quizSaveResults: true,
   quizRevealAnswers: true,
   quizShowLeaderboard: false,
@@ -57,10 +55,10 @@ export function displayName(firstName: string, lastName: string) {
   return `${normalizeSpaces(firstName)} ${normalizeSpaces(lastName)}`.trim();
 }
 
-export function validateAnecdote(text: string, maxLength = LIMITS.anecdoteMaxLength): string | null {
+export function validateDedication(text: string, maxLength = LIMITS.dedicationMaxLength): string | null {
   const v = text.trim();
-  if (!v) return "La anécdota está vacía. ¡Seguro que tienes alguna!";
-  if (v.length < LIMITS.anecdoteMinLength) return `Cuéntanos un poco más (mínimo ${LIMITS.anecdoteMinLength} caracteres).`;
+  if (!v) return "La dedicatoria está vacía. Escribe unas palabras para los novios.";
+  if (v.length < LIMITS.dedicationMinLength) return `Escribe un poco más (mínimo ${LIMITS.dedicationMinLength} caracteres).`;
   if (v.length > maxLength) return `Máximo ${maxLength} caracteres. Resume un poquito.`;
   return null;
 }
@@ -127,13 +125,12 @@ export function sanitizeSettings(input: unknown, base: AppSettings = DEFAULT_SET
   };
   return {
     uploadsOpen: bool("uploadsOpen"),
-    anecdotesOpen: bool("anecdotesOpen"),
-    votingOpen: bool("votingOpen"),
+    dedicationsOpen: bool("dedicationsOpen"),
     quizOpen: bool("quizOpen"),
     maxPhotosPerGuest: int("maxPhotosPerGuest", 0, 200),
-    maxAnecdotesPerGuest: int("maxAnecdotesPerGuest", 0, 50),
-    maxVotesPerGuest: int("maxVotesPerGuest", 1, 50),
-    anecdoteModeration: s.anecdoteModeration === "pre" || s.anecdoteModeration === "post" ? s.anecdoteModeration : base.anecdoteModeration,
+    maxDedicationsPerGuest: int("maxDedicationsPerGuest", 0, 50),
+    dedicationModeration:
+      s.dedicationModeration === "pre" || s.dedicationModeration === "post" ? s.dedicationModeration : base.dedicationModeration,
     quizSaveResults: bool("quizSaveResults"),
     quizRevealAnswers: bool("quizRevealAnswers"),
     quizShowLeaderboard: bool("quizShowLeaderboard"),

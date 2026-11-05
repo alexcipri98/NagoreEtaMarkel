@@ -13,7 +13,7 @@ import {
 } from "firebase/firestore";
 import { withBasePath } from "../base-path";
 import { ensureUser, getFirebase } from "../firebase/client";
-import type { Anecdote, AppSettings, Photo, QuizLeaderboardEntry, QuizResult } from "../types";
+import type { AppSettings, Dedication, Photo, QuizLeaderboardEntry, QuizResult } from "../types";
 import { DEFAULT_SETTINGS, sanitizeSettings } from "../validation";
 import { ApiError, type Capabilities, type DataRepository, type PhotoPage, type QuizData } from "./repository";
 import { shared } from "./shared";
@@ -22,15 +22,14 @@ function millis(value: unknown) {
   return value && typeof value === "object" && "toMillis" in value ? (value as { toMillis: () => number }).toMillis() : Date.now();
 }
 
-function toAnecdote(id: string, a: DocumentData): Anecdote {
+function toDedication(id: string, d: DocumentData): Dedication {
   return {
     id,
-    authorId: a.authorId,
-    authorName: a.authorName,
-    text: a.text,
-    createdAt: millis(a.createdAt),
-    voteCount: Math.max(0, Number(a.voteCount ?? 0)),
-    status: a.status,
+    authorId: d.authorId,
+    authorName: d.authorName,
+    text: d.text,
+    createdAt: millis(d.createdAt),
+    status: d.status,
   };
 }
 
@@ -138,8 +137,7 @@ export const firebaseRepository: DataRepository = {
           (snap) =>
             emit({
               photoCount: Math.max(0, Number(snap.get("photoCount") ?? 0)),
-              anecdoteCount: Math.max(0, Number(snap.get("anecdoteCount") ?? 0)),
-              votesUsed: Math.max(0, Number(snap.get("votesUsed") ?? 0)),
+              dedicationCount: Math.max(0, Number(snap.get("dedicationCount") ?? 0)),
             }),
           fail,
         ),
@@ -194,31 +192,31 @@ export const firebaseRepository: DataRepository = {
     firstPageCache.clear();
   },
 
-  subscribeAnecdotes(uid, cb, onError) {
-    return shared<Anecdote[]>(
-      `anecdotes:${uid}`,
+  subscribeDedications(uid, cb, onError) {
+    return shared<Dedication[]>(
+      `dedications:${uid}`,
       (emit, fail) => {
         const { db } = getFirebase();
-        let published: Anecdote[] | null = null;
-        let mine: Anecdote[] = [];
+        let published: Dedication[] | null = null;
+        let mine: Dedication[] = [];
         const push = () => {
           if (!published) return;
-          const map = new Map<string, Anecdote>();
-          [...published, ...mine].forEach((a) => map.set(a.id, a));
+          const map = new Map<string, Dedication>();
+          [...published, ...mine].forEach((d) => map.set(d.id, d));
           emit([...map.values()].sort((a, b) => b.createdAt - a.createdAt));
         };
         const stopPublished = onSnapshot(
-          query(collection(db, "anecdotes"), where("status", "==", "published"), orderBy("createdAt", "desc"), limit(300)),
+          query(collection(db, "dedications"), where("status", "==", "published"), orderBy("createdAt", "desc"), limit(300)),
           (snap) => {
-            published = snap.docs.map((d) => toAnecdote(d.id, d.data()));
+            published = snap.docs.map((d) => toDedication(d.id, d.data()));
             push();
           },
           fail,
         );
         const stopMine = onSnapshot(
-          query(collection(db, "anecdotes"), where("authorId", "==", uid), orderBy("createdAt", "desc"), limit(50)),
+          query(collection(db, "dedications"), where("authorId", "==", uid), orderBy("createdAt", "desc"), limit(50)),
           (snap) => {
-            mine = snap.docs.map((d) => toAnecdote(d.id, d.data())).filter((a) => a.status !== "hidden");
+            mine = snap.docs.map((d) => toDedication(d.id, d.data())).filter((d) => d.status !== "hidden");
             push();
           },
           fail,
@@ -233,34 +231,12 @@ export const firebaseRepository: DataRepository = {
     );
   },
 
-  createAnecdote(text) {
-    return api<Anecdote>("/api/anecdotes", { method: "POST", body: { text } });
+  createDedication(text) {
+    return api<Dedication>("/api/dedications", { method: "POST", body: { text } });
   },
 
-  async deleteAnecdote(id) {
-    await api(`/api/anecdotes/${id}`, { method: "DELETE" });
-  },
-
-  subscribeMyVotes(uid, cb, onError) {
-    return shared<Set<string>>(
-      `votes:${uid}`,
-      (emit, fail) =>
-        onSnapshot(
-          query(collection(getFirebase().db, "anecdoteVotes"), where("voterId", "==", uid)),
-          (snap) => emit(new Set(snap.docs.map((d) => String(d.get("anecdoteId"))))),
-          fail,
-        ),
-      cb,
-      onError,
-    );
-  },
-
-  async vote(id) {
-    await api(`/api/anecdotes/${id}/vote`, { method: "POST" });
-  },
-
-  async unvote(id) {
-    await api(`/api/anecdotes/${id}/vote`, { method: "DELETE" });
+  async deleteDedication(id) {
+    await api(`/api/dedications/${id}`, { method: "DELETE" });
   },
 
   getQuiz() {
