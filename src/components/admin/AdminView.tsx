@@ -327,6 +327,7 @@ export function AdminView() {
     try {
       await signInAdminWithGoogle();
       retry();
+      await check();
     } catch (e) {
       const code = (e as { code?: string }).code;
       if (code !== "auth/popup-closed-by-user" && code !== "auth/cancelled-popup-request") toast(friendlyError(e), "error");
